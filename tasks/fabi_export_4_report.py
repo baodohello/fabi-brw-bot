@@ -13,13 +13,13 @@ from modules.fabi_auth import SESSION_FILE, ensure_valid_session
 load_dotenv()
 logger = DiscordLogger()
 
-TARGET_DATE = datetime.now(VN_TZ) - timedelta(days=1)  # Mặc định là ngày hôm qua
 FILE_DOWNLOAD_DIR = "./downloads"
 
-def get_date_formats(date = TARGET_DATE) -> dict[str, str]:
+def get_target_date() -> datetime:
+    return datetime.now(VN_TZ) - timedelta(days=1)
 
-   
 
+def get_date_formats(date = get_target_date()) -> dict[str, str]:
     single_date = date.strftime("%d/%m/%Y")          # e.g., "26/11/2026"
     range_date = f"{single_date} - {single_date}"         # e.g., "26/11/2026 - 26/11/2026"
     prefix = date.strftime("%Y%m%d")                 # e.g., "20261126"
@@ -134,8 +134,8 @@ def main():
 
 if __name__ == "__main__":
     logger.log("🤖 FABI 4 REPORT đã khởi động chế độ trực chiến 24/7...", "info")
-    schedule.every().day.at("06:00").do(main)
-    # main()
+    schedule.every().day.at("18:00").do(main)
+    main()
 
 
     print("⏳ Đang chạy ngầm, hệ thống sẽ tự nổ máy khi đến khung giờ hẹn...")

@@ -28,7 +28,7 @@ STORE_DELAY_SEC = 0      # nghỉ giữa các cửa hàng
 def bank_check_or_update(store_uid, update = False, new_bank_acc=None, new_acc_name=None):
     """Dùng lại session đã lưu để cập nhật thông tin."""
     with sync_playwright() as p:
-        logger.log(f"Agent khởi động trình duyệt bằng phiên đăng nhập để tiến hành {update and 'UPDATE' or 'CHECK'} ...", "info")
+        print(f"Agent khởi động trình duyệt bằng phiên đăng nhập để tiến hành {update and 'UPDATE' or 'CHECK'} ...", "info")
         browser = p.chromium.launch(headless=True)
         context = browser.new_context(storage_state=SESSION_FILE)
         page = context.new_page()
