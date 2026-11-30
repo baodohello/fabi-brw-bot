@@ -67,7 +67,7 @@ def select_filter(
         return False
 
 
-def filter_by_buyer_name(page, buyer_prefix: str = "3") -> bool:
+def filter_by_buyer_name(page, buyer_prefix: str = ".") -> bool:
     """
     Lọc cột "Người mua hàng" theo giá trị chứa prefix.
     Ghi trực tiếp vào input và bấm nút (popup đã có trong DOM).

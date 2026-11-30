@@ -28,15 +28,15 @@ def run_invoice_validator_task() -> bool:
 
     :return: True nếu thành công, False nếu thất bại
     """
-    logger.log("📋 Bắt đầu tiến trình kiểm tra & xác thực hóa đơn MeInvoice...", "info")
+    print("📋 Bắt đầu tiến trình kiểm tra & xác thực hóa đơn MeInvoice...", "info")
 
     # Kiểm tra session trước khi mở trình duyệt
     if not ensure_meinvoice_session():
-        logger.log("❌ Không thể xác thực phiên MeInvoice. Hủy tác vụ.", "error")
+        print("❌ Không thể xác thực phiên MeInvoice. Hủy tác vụ.", "error")
         return False
 
     with sync_playwright() as p:
-        logger.log("🚀 Khởi động trình duyệt với session MeInvoice đã lưu...", "info")
+        print("🚀 Khởi động trình duyệt với session MeInvoice đã lưu...", "info")
         browser = p.chromium.launch(headless=False)
         context = browser.new_context(storage_state=MEINVOICE_SESSION_FILE)
         page = context.new_page()
@@ -48,24 +48,24 @@ def run_invoice_validator_task() -> bool:
 
             # Kiểm tra nếu session hết hạn → tự động điền mật khẩu và tiếp tục
             if "/login" in page.url:
-                logger.log("🔄 Session MeInvoice hết hạn. Tự động đăng nhập lại...", "warning")
+                print("🔄 Session MeInvoice hết hạn. Tự động đăng nhập lại...", "warning")
                 if not auto_login_on_page(page, context):
-                    logger.log("❌ Tự động đăng nhập thất bại.", "error")
+                    print("❌ Tự động đăng nhập thất bại.", "error")
                     browser.close()
                     return False
                 # Đăng nhập xong → điều hướng lại trang hóa đơn
                 page.goto("https://app3.meinvoice.vn/v3/hoa-don-may-tinh-tien")
                 page.wait_for_timeout(2000)
 
-            logger.log(f"✅ Truy cập thành công MeInvoice! URL: {page.url}", "success")
+            print(f"✅ Truy cập thành công MeInvoice! URL: {page.url}", "success")
 
             total_processed = 0
             for prefix in BUYER_PREFIXES:
-                logger.log(f"🔍 Bắt đầu xử lý tiền tố '{prefix}'...", "info")
+                print(f"🔍 Bắt đầu xử lý tiền tố '{prefix}'...", "info")
 
                 # Áp dụng bộ lọc: Hôm nay + Chưa phát hành + lọc theo prefix
                 if not select_filter(page, buyer_prefix=prefix):
-                    logger.log(f"❌ Không thể áp dụng bộ lọc cho prefix '{prefix}'. Bỏ qua.", "error")
+                    print(f"❌ Không thể áp dụng bộ lọc cho prefix '{prefix}'. Bỏ qua.", "error")
                     continue
 
                 page.wait_for_timeout(2000)
@@ -73,13 +73,13 @@ def run_invoice_validator_task() -> bool:
                 # Duyệt từng dòng hóa đơn và bấm "Sửa"
                 count = process_invoice_rows(page)
                 total_processed += count
-                logger.log(f"✅ Đã xử lý {count} hóa đơn với prefix '{prefix}'.", "success")
+                print(f"✅ Đã xử lý {count} hóa đơn với prefix '{prefix}'.", "success")
 
-            logger.log(f"🎉 Hoàn tất! Tổng cộng đã xử lý {total_processed} hóa đơn.", "success")
+            print(f"🎉 Hoàn tất! Tổng cộng đã xử lý {total_processed} hóa đơn.", "success")
             return True
 
         except Exception as e:
-            logger.log(f"❌ Lỗi khi chạy tác vụ MeInvoice: {str(e)}", "error")
+            print(f"❌ Lỗi khi chạy tác vụ MeInvoice: {str(e)}", "error")
             return False
 
         finally:

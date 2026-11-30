@@ -3,7 +3,7 @@
 from tasks.invoice_validator import selectors
 
 
-def fix_item_prices(page, invoice_code: str = "") -> dict:
+def fix_item_prices(page) -> dict:
     """
     Kiểm tra từng dòng mặt hàng: Đơn giá × Số lượng có khớp Thành tiền không.
     Nếu sai, click vào ô Đơn giá và sửa đúng giá.
@@ -32,44 +32,33 @@ def fix_item_prices(page, invoice_code: str = "") -> dict:
                 price = float(price_str.replace(".", "").replace(",", "."))
                 amount = float(amount_str.replace(".", "").replace(",", "."))
 
-                expected_amount = round(qty * price, 2)
+                expected_amount = round(qty * price, 0)
 
-                if abs(amount - expected_amount) < 0.01:
-                    print(f"    ✅ Dòng {idx} ({desc}): {qty} × {price:,.0f} = {amount:,.0f} — KHỚP.", "info")
-                else:
+                if amount != expected_amount:
                     # Sai khớp → sửa Đơn giá
-                    correct_price = amount / qty if qty != 0 else 0
-                    print(f"    ⚠️ Dòng {idx} ({desc}): {qty} × {price:,.0f} ≠ {amount:,.0f} → SỬA Đơn giá thành {correct_price:,.0f}", "warning")
+                    print(f"    ⚠️ Dòng {idx} ({desc}): {qty} × {price:,.0f} ≠ {amount:,.0f} → SỬA Thành tiền thành {expected_amount:,.0f}", "warning")
 
                     # Click vào ô Đơn giá để kích hoạt editor
-                    price_cell = item_row.locator(selectors.DETAIL_GRID_UNIT_PRICE)
+                    price_cell = item_row.locator(selectors.DETAIL_GRID_AMOUNT)
                     price_cell.scroll_into_view_if_needed()
                     price_cell.click(force=True, no_wait_after=True)
                     page.wait_for_timeout(50)
 
-                    # Fill giá đúng
-                    editor = page.locator(selectors.EDITOR_UNIT_PRICE)
-                    editor.fill(str(int(correct_price)))
+                    # fill amount đúng
+                    editor = page.locator(selectors.EDITOR_AMOUNT)
+                    editor.fill(str(int(expected_amount)))
                     page.wait_for_timeout(50)
+
 
                     editor.press("Enter")
                     page.wait_for_timeout(50)
 
-                    print(f"    ✅ Dòng {idx}: Đã sửa Đơn giá → {correct_price:,.0f}", "success")
+                    print(f"    ✅ Dòng {idx}: Đã sửa thanh tien → {expected_amount:,.0f}", "success")
                     fixed_count += 1
-
                 total_amount += amount
 
             except Exception as e:
                 print(f"    ❌ Lỗi kiểm tra dòng {idx}: {str(e)}", "error")
-
-        total_items = len(item_rows)
-        if fixed_count == 0:
-            print(f"  ✅ Tất cả {total_items} dòng mặt hàng khớp đơn giá × số lượng.", "success")
-        else:
-            print(f"  🔧 Đã sửa {fixed_count}/{total_items} dòng bị sai đơn giá.", "warning")
-
-        print(f"  💰 Tổng Thành tiền: {total_amount:,.0f} ₫", "info")
 
     except Exception as e:
         print(f"  ❌ Lỗi duyệt bảng mặt hàng: {str(e)}", "error")
