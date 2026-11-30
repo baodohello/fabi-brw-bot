@@ -5,6 +5,7 @@ from playwright.sync_api import Page
 from tasks.invoice_validator import selectors
 from tasks.invoice_validator.helpers.fix_buyer_name import fix_buyer_name
 from tasks.invoice_validator.helpers.fix_item_prices import fix_item_prices
+from tasks.invoice_validator.helpers.fix_total_amount import fix_total_amount
 
 
 def process_invoice_rows(
@@ -46,6 +47,7 @@ def process_invoice_rows(
                 fix_buyer_name(page, invoice_code)
                 page.wait_for_timeout(1000)
                 result = fix_item_prices(page)
+                fix_total_amount(page, result["total_amount"])
 
                 # Lưu hóa đơn
                 print(f"  💾 Đang lưu hóa đơn {invoice_code}...", "info")

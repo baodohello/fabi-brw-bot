@@ -4,7 +4,7 @@
 BUYER_NAME_MAP = {
     # "3": "Bán cho người tiêu dùng BRW2",
     # "4": "Bán cho người tiêu dùng BRW1",
-    ".": "Bán cho người tiêu dùng BRW1",
+    ".": "Bán cho người tiêu dùng BRW2",
 
     
 }

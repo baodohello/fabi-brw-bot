@@ -13,7 +13,7 @@ def fix_buyer_name(page, invoice_code: str = "") -> bool:
     """
     try:
         buyer_input = page.locator(selectors.DETAIL_BUYER_NAME_INPUT)
-        buyer_input.wait_for(state="visible", timeout=10000)
+        buyer_input.wait_for(state="visible", timeout=30000)
 
         current_value = buyer_input.input_value().strip()
 
