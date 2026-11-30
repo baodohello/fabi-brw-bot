@@ -7,6 +7,9 @@ from modules.discord_logger import DiscordLogger
 
 load_dotenv()
 
+CDP_URL = "http://127.0.0.1:9222"
+TARGET_API_PATH = "/api/mdata/v1/store"
+
 USER = os.getenv("FABI_USERNAME")
 PASSWORD = os.getenv("FABI_PASSWORD")
 SESSION_FILE = "fabi_auth_state.json"
@@ -21,10 +24,13 @@ def auto_login_and_save_session(close_browser=True):
 
     with sync_playwright() as p:
         logger.log(f"Agent khởi động trình duyệt để tự động đăng nhập tài khoản: {USER}...", "info")
-        browser = p.chromium.launch(headless=False)
-        context = browser.new_context()
-        page = context.new_page()
-        
+        browser = p.chromium.connect_over_cdp(CDP_URL)
+
+        contexts = browser.contexts
+        if not contexts or not contexts[0].pages:
+            raise RuntimeError("Không tìm thấy tab nào đang mở trong Chrome CDP.")
+        page = contexts[0].pages[0]
+
         page.goto("https://fabi.ipos.vn/login")
         
         try:
@@ -39,7 +45,7 @@ def auto_login_and_save_session(close_browser=True):
             page.wait_for_url("**/dashboard**", timeout=10000)
             logger.log("Đăng nhập thành công vào hệ thống quản trị iPOS!", "success")
             
-            context.storage_state(path=SESSION_FILE)
+            contexts[0].storage_state(path=SESSION_FILE)
             logger.log(f"Đã đóng gói và lưu phiên làm việc mới vào '{SESSION_FILE}'", "success")
             if close_browser: 
                 browser.close()

@@ -1,25 +1,41 @@
-"""Tác vụ tự động đổi số tài khoản ngân hàng hiển thị trên iPOS FABI theo khung giờ ca làm việc."""
+"""Tác vụ tự động xuất 4 báo cáo trên iPOS FABI mỗi ngày.
+
+Tác vụ này chạy trên một Chrome RIÊNG (cổng CDP 9223, profile riêng), tách biệt với Chrome
+của bot đổi tài khoản ngân hàng (cổng 9222). Mở Chrome này bằng start_fabi_report.bat.
+
+Tác vụ dùng luôn TAB ĐẦU TIÊN của Chrome này, nên đăng nhập FABI nằm trong profile của Chrome:
+lần đầu hãy mở Chrome có cửa sổ (không headless) và đăng nhập FABI một lần.
+"""
 
 import os
 import time
 import schedule
-from datetime import datetime ,   timedelta
+from datetime import datetime, timedelta
 from playwright.sync_api import sync_playwright
 from dotenv import load_dotenv
-from config import  VN_TZ
+from config import VN_TZ
 from modules.discord_logger import DiscordLogger
-from modules.fabi_auth import SESSION_FILE, ensure_valid_session 
 
 load_dotenv()
 logger = DiscordLogger()
 
 FILE_DOWNLOAD_DIR = "./downloads"
+FABI_BASE = "https://fabi.ipos.vn"
+
+# Cổng CDP RIÊNG của tác vụ này. Dùng biến môi trường riêng (KHÔNG dùng CDP_URL), vì bot đổi
+# tài khoản ngân hàng cũng đọc file .env của dự án và dùng CDP_URL cho cổng 9222.
+CDP_URL = os.getenv("REPORT_CDP_URL", "http://127.0.0.1:9223")
+
 
 def get_target_date() -> datetime:
     return datetime.now(VN_TZ) - timedelta(days=1)
 
 
-def get_date_formats(date = get_target_date()) -> dict[str, str]:
+def get_date_formats(date=None) -> dict[str, str]:
+    # Không đặt get_target_date() làm giá trị mặc định của tham số: nó chỉ được tính MỘT lần lúc
+    # import, nên tiến trình chạy 24/7 sẽ xuất sai ngày (luôn là ngày hôm qua của lúc khởi động).
+    if date is None:
+        date = get_target_date()
     single_date = date.strftime("%d/%m/%Y")          # e.g., "26/11/2026"
     range_date = f"{single_date} - {single_date}"         # e.g., "26/11/2026 - 26/11/2026"
     prefix = date.strftime("%Y%m%d")                 # e.g., "20261126"
@@ -78,11 +94,19 @@ def perform_download(page,file_download_dir=FILE_DOWNLOAD_DIR, file_name_prefix=
     export_all_stores.wait_for(state="visible", timeout=10000)
 
     downloaded_files = []
-    page.on("download", lambda d: downloaded_files.append(d))
-    export_all_stores.click()
 
-    # Chờ 5 giây để các sự kiện download được kích hoạt
-    page.wait_for_timeout(5000)
+    def on_download(d):
+        downloaded_files.append(d)
+
+    page.on("download", on_download)
+    try:
+        export_all_stores.click()
+
+        # Chờ 5 giây để các sự kiện download được kích hoạt
+        page.wait_for_timeout(5000)
+    finally:
+        # Gỡ handler để các lần gọi sau (cùng một page) không bị cộng dồn handler cũ
+        page.remove_listener("download", on_download)
 
     for d in downloaded_files:
         print(f"Download event fired: {d.suggested_filename}, URL: {d.url}")
@@ -94,43 +118,62 @@ def perform_download(page,file_download_dir=FILE_DOWNLOAD_DIR, file_name_prefix=
         print("No browser download event fired within 5s—check UI notifications or async export queue.")
 
 def export_4_report():
+    os.makedirs(FILE_DOWNLOAD_DIR, exist_ok=True)
+    # Chốt ngày MỘT lần cho cả lượt chạy, để 4 báo cáo không bị lệch ngày nếu chạy qua nửa đêm
+    formats = get_date_formats()
+    prefix = formats["prefix"]
+
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
-        context = browser.new_context(storage_state=SESSION_FILE)
-        page = context.new_page()
+        try:
+            browser = p.chromium.connect_over_cdp(CDP_URL)
+        except Exception as e:
+            raise RuntimeError(
+                f"Không kết nối được Chrome tại {CDP_URL} ({type(e).__name__}). "
+                "Hãy mở Chrome bằng start_fabi_report.bat."
+            ) from e
+
+        # Dùng tab đầu tiên của Chrome (đăng nhập lấy từ profile của Chrome); nếu đã đóng hết tab
+        # thì mở một tab mới
+        context = browser.contexts[0]
+        page = context.pages[0] if context.pages else context.new_page()
 
         try:
-            page.goto("https://fabi.ipos.vn/report/revenue/revenue/shift")
-            update_target_date(page)
-            perform_download(page)
+            page.goto(f"{FABI_BASE}/report/revenue/revenue/shift")
+            update_target_date(page, formats["range"])
+            perform_download(page, file_name_prefix=prefix)
             page.wait_for_timeout(3000)
 
-            page.goto("https://fabi.ipos.vn/report/accounting/revenue/cash-in-cash-out")
-            update_target_date(page)
-            perform_download(page)
+            page.goto(f"{FABI_BASE}/report/accounting/revenue/cash-in-cash-out")
+            update_target_date(page, formats["range"])
+            perform_download(page, file_name_prefix=prefix)
             page.wait_for_timeout(3000)
 
-            page.goto("https://fabi.ipos.vn/report/revenue/invoices/sale-by-date")
-            update_target_date(page)
+            page.goto(f"{FABI_BASE}/report/revenue/invoices/sale-by-date")
+            update_target_date(page, formats["range"])
             update_target_store(page, "BR-W Trung Kính")
-            perform_download(page, file_name_prefix=f"{get_date_formats()['prefix']}_TK")
+            perform_download(page, file_name_prefix=f"{prefix}_TK")
             page.wait_for_timeout(3000)
             update_target_store(page, "BR-W Dong Da")
-            perform_download(page, file_name_prefix=f"{get_date_formats()['prefix']}_HK")
+            perform_download(page, file_name_prefix=f"{prefix}_HK")
             page.wait_for_timeout(3000)
 
-            browser.close()
             return True
 
         except Exception as e:
-            logger.log(f"❌ Lỗi khi truy cập trang báo cáo: {e}", "error")
-            browser.close()
+            logger.log(
+                f"❌ Lỗi khi truy cập trang báo cáo: {e}\n"
+                "(Nếu FABI đã bị đăng xuất, hãy đăng nhập lại trong cửa sổ Chrome cổng 9223.)",
+                "error",
+            )
             return False
 
 def main():
-   ensure_valid_session(force_refresh=True)  # Kiểm tra session trước khi chạy
-
-   export_4_report()
+    # Bắt mọi lỗi: nếu để lỗi lọt ra ngoài, vòng lặp schedule bên dưới sẽ dừng hẳn
+    # và tác vụ sẽ không bao giờ chạy lại nữa
+    try:
+        export_4_report()
+    except Exception as e:
+        logger.log(f"❌ FABI 4 REPORT lỗi: {e}", "error")
 
 if __name__ == "__main__":
     logger.log("🤖 FABI 4 REPORT đã khởi động chế độ trực chiến 24/7...", "info")
