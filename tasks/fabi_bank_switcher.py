@@ -130,14 +130,14 @@ SCHEDULE_RUNS = [
     ("06:00", "OANH"),
     ("09:00", "NUTRI"),
     ("11:30", "OANH"),
-    ("12:00", "NUTRI"),
-    ("12:15", "OANH"),
+    ("12:05", "NUTRI"),
+    ("12:25", "OANH"),
     ("13:30", "NUTRI"),
-    ("16:00", "OANH"),
-    ("17:00", "NUTRI"),
-    ("17:15", "OANH"),
-    ("18:00", "NUTRI"),
-    ("18:15", "OANH"),
+    ("16:30", "OANH"),
+    # ("17:00", "NUTRI"),
+    # ("17:15", "OANH"),
+    # ("18:00", "NUTRI"),
+    # ("18:15", "OANH"),
 ]
 WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday")
 # Nếu máy ngủ/bị trễ quá số phút này so với giờ hẹn thì BỎ QUA lượt đó. Ngoài ra, một lượt cũng
@@ -677,6 +677,7 @@ def process_jobs(
         try:
             edit_store_info(page, store, number, name, fill_only=fill_only)
             results.append((store.name, None))
+            page.wait_for_timeout(5000)  # nghỉ 5 giây trước khi chuyển sang cửa hàng kế tiếp
         except Exception as exc:
             print(f"[LỖI] {store.name}: {exc}")
             results.append((store.name, str(exc)))

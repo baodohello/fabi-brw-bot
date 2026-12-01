@@ -10,7 +10,6 @@ def fix_total_amount(page, items_total: float) -> float:
 
     :param page: Playwright Page object
     :param items_total: Tổng Thành tiền từ các dòng mặt hàng
-    :param invoice_code: Mã hóa đơn để log
     :return: Tổng Thành tiền mới (sau khi cân đối, nếu có)
     """
     try:

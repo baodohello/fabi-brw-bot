@@ -1,3 +1,32 @@
 2026-11-30 19:33:49 Đã đặt lịch thứ Hai–thứ Sáu (giờ máy): 06:00 OANH, 09:00 NUTRI, 11:30 OANH, 12:00 NUTRI, 12:15 OANH, 13:30 NUTRI, 16:00 OANH, 17:00 NUTRI, 17:15 OANH, 18:00 NUTRI, 18:15 OANH. Lượt kế tiếp: 2026-12-01 06:00. Nhấn Ctrl+C để dừng.
 2026-11-30 19:37:22 Đã dừng bộ lập lịch (Ctrl+C).
 2026-11-30 19:38:50 Đã đặt lịch thứ Hai–thứ Sáu (giờ máy): 06:00 OANH, 09:00 NUTRI, 11:30 OANH, 12:00 NUTRI, 12:15 OANH, 13:30 NUTRI, 16:00 OANH, 17:00 NUTRI, 17:15 OANH, 18:00 NUTRI, 18:15 OANH. Lượt kế tiếp: 2026-12-01 06:00. Nhấn Ctrl+C để dừng.
+2026-12-01 06:00:11 Bắt đầu: tài khoản OANH, 2 cửa hàng
+2026-12-01 06:00:45 Kết quả:
+2026-12-01 06:00:45   LỖI  HK: Hộp thoại 'Xác nhận đổi tài khoản nhận tiền' chưa mở. Hãy thêm bước mở nó (sửa tài khoản nhận tiền, bấm Lưu) trong edit_store_info().
+2026-12-01 06:00:45   LỖI  TK: Hộp thoại 'Xác nhận đổi tài khoản nhận tiền' chưa mở. Hãy thêm bước mở nó (sửa tài khoản nhận tiền, bấm Lưu) trong edit_store_info().
+2026-12-01 06:00:45 Xong lượt 06:00 (tài khoản OANH): CÓ LỖI, xem các dòng trên
+2026-12-01 09:00:05 Bắt đầu: tài khoản NUTRI, 2 cửa hàng
+2026-12-01 09:02:47 Kết quả:
+2026-12-01 09:02:47   OK   HK
+2026-12-01 09:02:47   LỖI  TK: Hộp thoại vẫn chưa đóng sau khi bấm 'Xác nhận và lưu'. Xem màn hình: mã có thể sai/hết hạn, hoặc đã lưu nhưng hộp thoại ở lại.
+2026-12-01 09:02:47 Xong lượt 09:00 (tài khoản NUTRI): CÓ LỖI, xem các dòng trên
+2026-12-01 09:06:38 Đã đặt lịch thứ Hai–thứ Sáu (giờ máy): 06:00 OANH, 09:00 NUTRI, 11:30 OANH, 12:00 NUTRI, 12:15 OANH, 13:30 NUTRI, 16:00 OANH, 17:00 NUTRI, 17:15 OANH, 18:00 NUTRI, 18:15 OANH. Lượt kế tiếp: 2026-12-01 11:30. Nhấn Ctrl+C để dừng.
+2026-12-01 11:30:19 Bắt đầu: tài khoản OANH, 2 cửa hàng
+2026-12-01 11:32:00 Kết quả:
+2026-12-01 11:32:00   OK   HK
+2026-12-01 11:32:00   OK   TK
+2026-12-01 11:32:00 Xong lượt 11:30 (tài khoản OANH): thành công
+2026-12-01 12:00:00 Bắt đầu: tài khoản NUTRI, 2 cửa hàng
+2026-12-01 12:02:25 Kết quả:
+2026-12-01 12:02:25   OK   HK
+2026-12-01 12:02:25   OK   TK
+2026-12-01 12:02:25 Xong lượt 12:00 (tài khoản NUTRI): thành công
+2026-12-01 12:15:05 Bắt đầu: tài khoản OANH, 2 cửa hàng
+2026-12-01 12:17:03 Kết quả:
+2026-12-01 12:17:03   OK   HK
+2026-12-01 12:17:03   LỖI  TK: Bấm 'Gửi mã' nhưng không thấy ô nhập OTP lẫn thông báo chờ gửi lại (có thể không bấm được nút, hoặc gửi mã thất bại).
+2026-12-01 12:17:03 Xong lượt 12:15 (tài khoản OANH): CÓ LỖI, xem các dòng trên
+2026-12-01 12:48:00 Đã đặt lịch thứ Hai–thứ Sáu (giờ máy): 06:00 OANH, 09:00 NUTRI, 11:30 OANH, 12:00 NUTRI, 12:15 OANH, 13:30 NUTRI, 16:30 OANH. Lượt kế tiếp: 2026-12-01 13:30. Nhấn Ctrl+C để dừng.
+2026-12-01 12:48:49 Đã đặt lịch thứ Hai–thứ Sáu (giờ máy): 06:00 OANH, 09:00 NUTRI, 11:30 OANH, 12:00 NUTRI, 12:30 OANH, 13:30 NUTRI, 16:30 OANH. Lượt kế tiếp: 2026-12-01 13:30. Nhấn Ctrl+C để dừng.
+2026-12-01 13:12:57 Đã đặt lịch thứ Hai–thứ Sáu (giờ máy): 06:00 OANH, 09:00 NUTRI, 11:30 OANH, 12:05 NUTRI, 12:25 OANH, 13:30 NUTRI, 16:30 OANH. Lượt kế tiếp: 2026-12-01 13:30. Nhấn Ctrl+C để dừng.
