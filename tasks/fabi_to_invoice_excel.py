@@ -34,8 +34,10 @@ Mapping rules
   No MISA warning, but an invoice total can be 1 VND above/below the POS amount
   (listed in the summary at the end).
 * Đơn giá = Thành tiền / Số lượng (before VAT).
-* Amounts are what the customer pays: promo discounts (e.g. a free upsize) and line
-  vouchers are already deducted.
+* Amounts are what the customer pays: promo discounts (e.g. a free upsize), line vouchers
+  and bill-level discounts (e.g. a member-points voucher, which the POS splits onto the drinks
+  and toppings) are already deducted. If a bill discount was NOT split onto the items, the
+  leftover is spread over the rows pro rata and reported in the summary.
 * Extra last column "Giờ hóa đơn" = time of the bill (hh:mm:ss, Vietnam time).
 * Skipped: deleted bills, bills with a total of 0, and bills the POS already
   marked as invoiced (is_sync_vat = 1) unless --include-invoiced is given.
@@ -120,13 +122,13 @@ def norm_phone(raw) -> str:
     return digits
 
 
-def payment_type(bill: dict) -> str:
-    return DEFAULT_PAYMENT
-    found = set()
-    for p in bill.get("sale_payment_method", []):
-        name = str(p.get("payment_method_name") or "").upper()
-        found.add(next((v for k, v in PAYMENT_KEYWORDS if k in name), DEFAULT_PAYMENT))
-    return found.pop() if len(found) == 1 else DEFAULT_PAYMENT
+# def payment_type(bill: dict) -> str:
+#     """Return the invoice payment type for a bill. If the bill has multiple payment methods,"""
+#     found = set()
+#     for p in bill.get("sale_payment_method", []):
+#         name = str(p.get("payment_method_name") or "").upper()
+#         found.add(next((v for k, v in PAYMENT_KEYWORDS if k in name), DEFAULT_PAYMENT))
+#     return found.pop() if len(found) == 1 else DEFAULT_PAYMENT
 
 
 def load_bills(path: Path) -> list[dict]:
@@ -180,14 +182,37 @@ def bill_lines(bill: dict) -> list[dict]:
         if s.get("deleted"):
             continue
         paid = [t for t in s.get("toppings", []) if not t.get("deleted") and t.get("amount")]
-        gross = s["amount"] - (s.get("voucher_amount") or 0)
+        gross = net_amount(s)
         if MERGE_TOPPINGS_INTO_DRINK:
-            gross += sum(t["amount"] for t in paid)
+            gross += sum(net_amount(t) for t in paid)
         drink = make_line(s, int(round(gross)), bill_percent)
         lines.append(drink)
         if not MERGE_TOPPINGS_INTO_DRINK:
-            lines += [make_line(t, int(round(t["amount"])), drink["rate"]) for t in paid]
+            lines += [make_line(t, int(round(net_amount(t))), drink["rate"]) for t in paid]
     return lines
+
+
+def net_amount(item: dict) -> float:
+    """What the customer pays for a drink or topping: its amount minus the voucher / bill
+    discount the POS has already split onto it (voucher_amount)."""
+    return item["amount"] - (item.get("voucher_amount") or 0)
+
+
+def spread_bill_discount(lines: list[dict], total: int) -> int:
+    """Safety net: if the rows still add up to more than the bill total, a bill-level discount
+    was not split onto the items by the POS. Take the difference off the rows pro rata to their
+    amount (whole VND, largest fractions first). Returns the VND spread (0 = nothing to do)."""
+    weight = sum(ln["gross"] for ln in lines)
+    gap = weight - total
+    if gap <= 0 or weight <= 0:
+        return 0
+    shares = [gap * ln["gross"] // weight for ln in lines]
+    order = sorted(range(len(lines)), key=lambda i: (-(gap * lines[i]["gross"] % weight), i))
+    for i in order[:gap - sum(shares)]:
+        shares[i] += 1
+    for ln, share in zip(lines, shares):
+        ln["gross"] -= share
+    return gap
 
 
 def price_lines(lines: list[dict]) -> tuple[int, Decimal]:
@@ -235,6 +260,10 @@ def build_rows(bills: list[dict]):
     rows, warnings, rounding = [], [], []
     for seq, bill in enumerate(bills, start=1):
         lines = bill_lines(bill)
+        spread = spread_bill_discount(lines, int(bill["total_amount"]))
+        if spread:
+            warnings.append(f"bill {bill['tran_no']}: {spread:,} of bill-level discount was not on the "
+                            f"items, so it was spread over the rows pro rata")
         vat_rate, vat_amount = price_lines(lines)
         for ln in lines:      # MISA may recompute Thành tiền = Đơn giá x Số lượng from the rounded Đơn giá
             if q(ln["price"] * Decimal(str(ln["qty"]))) != ln["amount"]:
@@ -267,7 +296,7 @@ def build_rows(bills: list[dict]):
         invoice_dt = datetime.fromtimestamp(bill["tran_date"] / 1000, VN_TZ)
         invoice_date = invoice_dt.date()
         invoice_time = invoice_dt.time().replace(microsecond=0)
-        pay = payment_type(bill)
+        pay = DEFAULT_PAYMENT  #payment_type(bill)
 
         for i, ln in enumerate(lines):
             show_buyer = REPEAT_BUYER_ON_EVERY_ROW or i == 0
