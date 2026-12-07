@@ -8,6 +8,8 @@ meinvoice_auth_state.json
 # Ignore Python cache files
 __pycache__/
 *.pyc
+# Ignore log files
+*.log
 
 # Ignore virtual environments
 venv/
