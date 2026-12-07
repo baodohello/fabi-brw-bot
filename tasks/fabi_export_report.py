@@ -103,7 +103,7 @@ def perform_download(page,file_download_dir=FILE_DOWNLOAD_DIR, file_name_prefix=
         export_all_stores.click()
 
         # Chờ 5 giây để các sự kiện download được kích hoạt
-        page.wait_for_timeout(5000)
+        page.wait_for_timeout(30000)
     finally:
         # Gỡ handler để các lần gọi sau (cùng một page) không bị cộng dồn handler cũ
         page.remove_listener("download", on_download)

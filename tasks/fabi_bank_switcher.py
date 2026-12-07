@@ -129,9 +129,9 @@ BANK_ACCOUNTS: dict[str, tuple[str, str]] = {
 SCHEDULE_RUNS = [
     ("06:00", "OANH"),
     ("09:00", "NUTRI"),
-    ("11:30", "OANH"),
-    ("12:05", "NUTRI"),
-    ("12:25", "OANH"),
+    ("12:00", "OANH"),
+    # ("12:05", "NUTRI"),
+    # ("12:25", "OANH"),
     ("13:30", "NUTRI"),
     ("16:30", "OANH"),
     # ("17:00", "NUTRI"),
