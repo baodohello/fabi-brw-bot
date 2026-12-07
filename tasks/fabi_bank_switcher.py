@@ -151,6 +151,9 @@ ACCOUNT_NUMBER_PLACEHOLDER = "Nhập số tài khoản"
 ACCOUNT_NAME_PLACEHOLDER = "Nhập tên tài khoản"
 # Nút lưu của trang, mở hộp thoại xác nhận OTP (đoán, chưa kiểm tra với HTML thật)
 SAVE_BUTTON = "Lưu"
+# Nút "Đồng ý" trên khung thông báo VietQr — phải bấm nút này trước, nếu không các ô
+# số tài khoản / tên tài khoản vẫn ở trạng thái disabled, không điền được.
+VIETQR_AGREE_BUTTON = "Đồng ý"
 
 # 6 chữ số đứng riêng, không dính vào chữ/số khác, không phải mã màu (#333333)
 OTP_RE = re.compile(r"(?<![#\w.])(\d{6})(?!\w)")
@@ -612,6 +615,17 @@ def _resolve_jobs(only: str | None = None, account: str | None = None) -> list[J
     return jobs
 
 
+def accept_vietqr_notice(page: Page) -> None:
+    """Bấm 'Đồng ý' ở khung thông báo VietQr nếu khung đó đang hiện (ô số/tên tài khoản
+    bị khoá cho tới khi bấm nút này). An toàn gọi nhiều lần: nếu không thấy nút — đã
+    đồng ý từ trước, hoặc giao diện không có khung này — bỏ qua êm, không báo lỗi."""
+    section = page.locator(VIETQR_SECTION)
+    agree_button = section.get_by_role("button", name=VIETQR_AGREE_BUTTON, exact=True)
+    if agree_button.is_visible():
+        agree_button.click(timeout=UI_TIMEOUT_MS)
+        print("[FORM] Đã bấm 'Đồng ý' ở thông báo VietQr.")
+
+
 def fill_bank_account(page: Page, number: str, name: str) -> None:
     """Điền số tài khoản và tên tài khoản trong mục Cấu hình VietQr, rồi kiểm tra lại."""
     section = page.locator(VIETQR_SECTION)
@@ -622,6 +636,8 @@ def fill_bank_account(page: Page, number: str, name: str) -> None:
             f"Không thấy mục VietQr ({VIETQR_SECTION}) trên trang. "
             "Kiểm tra lại URL của cửa hàng trong STORES hoặc tab đang được điều khiển."
         ) from exc
+
+    accept_vietqr_notice(page)  # mở khoá các ô trước khi điền
 
     for placeholder, value in (
         (ACCOUNT_NUMBER_PLACEHOLDER, number),
