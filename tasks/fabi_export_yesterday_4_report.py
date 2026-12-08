@@ -1,10 +1,7 @@
 """Tác vụ tự động xuất 4 báo cáo trên iPOS FABI mỗi ngày.
 
-Tác vụ này chạy trên một Chrome RIÊNG (cổng CDP 9223, profile riêng), tách biệt với Chrome
-của bot đổi tài khoản ngân hàng (cổng 9222). Mở Chrome này bằng start_fabi_report.bat.
-
-Tác vụ dùng luôn TAB ĐẦU TIÊN của Chrome này, nên đăng nhập FABI nằm trong profile của Chrome:
-lần đầu hãy mở Chrome có cửa sổ (không headless) và đăng nhập FABI một lần.
+Dùng chung Chrome/profile với bot đổi tài khoản ngân hàng (cổng CDP 9222), chạy trên tab chọn
+bởi TAB_INDEX (mặc định: tab thứ ba). Đăng nhập FABI lấy từ profile của Chrome.
 """
 
 import os
@@ -13,18 +10,17 @@ import schedule
 from datetime import datetime, timedelta
 from playwright.sync_api import sync_playwright
 from dotenv import load_dotenv
-from config import VN_TZ
+import pytz
 from modules.discord_logger import DiscordLogger
 
 load_dotenv()
 logger = DiscordLogger()
-
+VN_TZ = pytz.timezone("Asia/Ho_Chi_Minh")  # Múi giờ Việt Nam
 FILE_DOWNLOAD_DIR = "./downloads"
 FABI_BASE = "https://fabi.ipos.vn"
 
-# Cổng CDP RIÊNG của tác vụ này. Dùng biến môi trường riêng (KHÔNG dùng CDP_URL), vì bot đổi
-# tài khoản ngân hàng cũng đọc file .env của dự án và dùng CDP_URL cho cổng 9222.
-CDP_URL = os.getenv("REPORT_CDP_URL", "http://127.0.0.1:9223")
+CDP_URL = os.getenv("REPORT_CDP_URL", "http://127.0.0.1:9222")
+TAB_INDEX = 2  # tab sẽ dùng: 0 = tab đầu tiên, 1 = tab thứ hai, 2 = tab thứ ba
 
 
 def get_target_date() -> datetime:
@@ -45,6 +41,14 @@ def get_date_formats(date=None) -> dict[str, str]:
         "range": range_date,
         "prefix": prefix,
     }
+
+
+def get_target_tab(context):
+    while len(context.pages) <= TAB_INDEX:
+        context.new_page()
+    # In danh sách tab để kiểm tra: thứ tự này có thể khác thứ tự nhìn thấy trên màn hình
+    print(f"Tabs (đang dùng {TAB_INDEX}):", [(i, pg.url) for i, pg in enumerate(context.pages)])
+    return context.pages[TAB_INDEX]
 
 
 def update_target_date(page, date_value = None):
@@ -129,13 +133,12 @@ def export_4_report():
         except Exception as e:
             raise RuntimeError(
                 f"Không kết nối được Chrome tại {CDP_URL} ({type(e).__name__}). "
-                "Hãy mở Chrome bằng start_fabi_report.bat."
+                "Hãy mở Chrome bằng start_fabi_export_daily_sale_report.bat."
             ) from e
 
-        # Dùng tab đầu tiên của Chrome (đăng nhập lấy từ profile của Chrome); nếu đã đóng hết tab
-        # thì mở một tab mới
+        # Dùng tab TAB_INDEX của Chrome (mở thêm tab nếu chưa đủ)
         context = browser.contexts[0]
-        page = context.pages[0] if context.pages else context.new_page()
+        page = get_target_tab(context)
 
         try:
             page.goto(f"{FABI_BASE}/report/revenue/revenue/shift")
@@ -162,7 +165,7 @@ def export_4_report():
         except Exception as e:
             logger.log(
                 f"❌ Lỗi khi truy cập trang báo cáo: {e}\n"
-                "(Nếu FABI đã bị đăng xuất, hãy đăng nhập lại trong cửa sổ Chrome cổng 9223.)",
+                "(Nếu FABI đã bị đăng xuất, hãy đăng nhập lại trong cửa sổ Chrome cổng 9222.)",
                 "error",
             )
             return False

@@ -12,9 +12,9 @@ rem ============ Settings ============
 
 set "PROJECT_DIR=C:\Users\ADMIN\Documents\fabi-brw-bot"
 
-rem Put fabi_to_invoice_excel.py in the project folder, or point SCRIPT somewhere else
+rem Put json_invoice_to_excel.py in the project folder, or point SCRIPT somewhere else
 
-set "SCRIPT=%PROJECT_DIR%\tasks\fabi_to_invoice_excel.py"
+set "SCRIPT=%PROJECT_DIR%\tasks\json_invoice_to_excel.py"
 
 rem Optional switches, for example:  --recalc-vat   or   --include-invoiced
 

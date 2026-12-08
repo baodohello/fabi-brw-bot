@@ -141,3 +141,32 @@
 2026-12-07 09:17:15   OK   HK
 2026-12-07 09:17:15   OK   TK
 2026-12-07 09:17:44 Đã đặt lịch thứ Hai–thứ Sáu (giờ máy): 06:00 OANH, 09:00 NUTRI, 12:00 OANH, 13:30 NUTRI, 16:30 OANH. Lượt kế tiếp: 2026-12-07 12:00. Nhấn Ctrl+C để dừng.
+2026-12-07 12:00:04 Bắt đầu: tài khoản OANH, 2 cửa hàng
+2026-12-07 12:01:25 Kết quả:
+2026-12-07 12:01:25   OK   HK
+2026-12-07 12:01:25   OK   TK
+2026-12-07 12:01:25 Xong lượt 12:00 (tài khoản OANH): thành công
+2026-12-07 13:30:05 Bắt đầu: tài khoản NUTRI, 2 cửa hàng
+2026-12-07 13:30:47 Kết quả:
+2026-12-07 13:30:47   OK   HK
+2026-12-07 13:30:47   LỖI  TK: Không thấy mục VietQr (#sd-vietqr) trên trang. Kiểm tra lại URL của cửa hàng trong STORES hoặc tab đang được điều khiển.
+2026-12-07 13:30:47 Xong lượt 13:30 (tài khoản NUTRI): CÓ LỖI, xem các dòng trên
+2026-12-07 16:30:07 Bắt đầu: tài khoản OANH, 2 cửa hàng
+2026-12-07 16:30:51 Kết quả:
+2026-12-07 16:30:51   OK   HK
+2026-12-07 16:30:51   LỖI  TK: Không thấy mục VietQr (#sd-vietqr) trên trang. Kiểm tra lại URL của cửa hàng trong STORES hoặc tab đang được điều khiển.
+2026-12-07 16:30:51 Xong lượt 16:30 (tài khoản OANH): CÓ LỖI, xem các dòng trên
+2026-12-07 20:32:10 Bắt đầu: tài khoản NUTRI, 2 cửa hàng
+2026-12-07 20:33:28 Kết quả:
+2026-12-07 20:33:28   OK   HK
+2026-12-07 20:33:28   OK   TK
+2026-12-08 06:00:12 Bắt đầu: tài khoản OANH, 2 cửa hàng
+2026-12-08 06:01:44 Kết quả:
+2026-12-08 06:01:44   OK   HK
+2026-12-08 06:01:44   OK   TK
+2026-12-08 06:01:44 Xong lượt 06:00 (tài khoản OANH): thành công
+2026-12-08 09:00:04 Bắt đầu: tài khoản NUTRI, 2 cửa hàng
+2026-12-08 09:01:31 Kết quả:
+2026-12-08 09:01:31   OK   HK
+2026-12-08 09:01:31   OK   TK
+2026-12-08 09:01:31 Xong lượt 09:00 (tài khoản NUTRI): thành công

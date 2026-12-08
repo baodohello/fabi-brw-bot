@@ -5,11 +5,10 @@ set PYTHONUTF8=1
 
 rem ============ Settings ============
 set "PROJECT_DIR=C:\Users\ADMIN\Documents\fabi-brw-bot"
-rem This task has its OWN Chrome: own port and own profile, separate from the bank bot (9222)
-set "PROFILE_DIR=C:\chrome_cdp_profile_report"
-set "CDP_PORT=9223"
-rem The report task uses the FIRST TAB of this Chrome and its saved FABI login.
-rem First time: log in to FABI in the window this opens, then leave the window open.
+rem Shares the bank bot's Chrome (port 9222, same profile). The tab used is TAB_INDEX
+rem in tasks\fabi_export_report.py (default: the third tab).
+set "PROFILE_DIR=C:\chrome_cdp_profile"
+set "CDP_PORT=9222"
 
 rem ============ 1. Find Chrome ============
 set "CHROME_EXE=C:\Program Files\Google\Chrome\Application\chrome.exe"
@@ -52,12 +51,14 @@ if not exist "%PROJECT_DIR%\venv\Scripts\python.exe" (
     exit /b 1
 )
 cd /d "%PROJECT_DIR%"
+rem Pass the port to the Python task so both always use the same Chrome
+set "REPORT_CDP_URL=http://127.0.0.1:%CDP_PORT%"
 
 echo.
 echo Starting the FABI report task. Close this window to stop it, Chrome stays open.
 echo.
 rem Runs with python.exe so the terminal stays open and shows the log live
-".\venv\Scripts\python.exe" -m tasks.fabi_export_report
+".\venv\Scripts\python.exe" -m tasks.fabi_export_yesterday_4_report
 set "RC=%errorlevel%"
 
 echo.

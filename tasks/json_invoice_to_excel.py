@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Convert a POS sales export (JSON) into the e-invoice import Excel template (MISA meInvoice).
 
-    python pos_to_invoice_excel.py sales.json [-o out.xlsx] [--include-invoiced] [--pos-total]
+    python pos_to_invoice_excel.py sales.json [-o out.xlsx] [--include-invoiced] [--pos-total] [--buyer-name "..."]
 
 Requires: pip install openpyxl
 
@@ -190,7 +190,7 @@ def price_lines(lines: list[dict], recalc: bool) -> tuple[int, int]:
     return lines[0]["rate"], vat_total
 
 
-def build_rows(bills: list[dict], recalc: bool = RECALC_VAT):
+def build_rows(bills: list[dict], recalc: bool = RECALC_VAT, buyer_name: str = DEFAULT_BUYER_NAME):
     rows, warnings, off_by = [], [], []
     for seq, bill in enumerate(bills, start=1):
         no, total = bill["tran_no"], int(bill["total_amount"])
@@ -212,7 +212,7 @@ def build_rows(bills: list[dict], recalc: bool = RECALC_VAT):
 
         when = datetime.fromtimestamp(bill["tran_date"] / 1000, VN_TZ)
         # date, buyer (7 columns), payment, VAT rate, VAT amount: first row only
-        first = [when.date(), "", "", "", DEFAULT_BUYER_NAME, "", "", "", DEFAULT_PAYMENT, vat_rate, vat]
+        first = [when.date(), "", "", "", buyer_name, "", "", "", DEFAULT_PAYMENT, vat_rate, vat]
         for i, ln in enumerate(lines):
             rows.append([seq, *(first if i == 0 else [""] * len(first)),
                          ln["name"], ln["unit"], ln["qty"], xl(ln["price"]), ln["amount"],
@@ -275,11 +275,13 @@ def main(argv=None) -> int:
     ap.add_argument("--pos-total", action="store_true",
                     help="keep every invoice total equal to the POS amount (VAT may differ from "
                          "rate x Thành tiền by 1 VND, which MISA warns about)")
+    ap.add_argument("--buyer-name", default=DEFAULT_BUYER_NAME,
+                    help=f"text for the 'Người mua hàng' column (default: {DEFAULT_BUYER_NAME})")
     args = ap.parse_args(argv)
 
     bills = load_bills(args.input)
     kept, skipped = select_bills(bills, args.include_invoiced)
-    rows, warnings, off_by = build_rows(kept, RECALC_VAT and not args.pos_total)
+    rows, warnings, off_by = build_rows(kept, RECALC_VAT and not args.pos_total, args.buyer_name)
     output = args.output or args.input.with_name(args.input.stem + "_invoices.xlsx")
     write_excel(rows, output)
 

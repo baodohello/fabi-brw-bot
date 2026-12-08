@@ -54,7 +54,11 @@ from playwright.sync_api import (
     sync_playwright,
 )
 
+from modules.discord_logger import DiscordLogger
+
 load_dotenv()  # đọc .env nếu có
+logger = DiscordLogger( )
+
 
 # ----------------------------------------------------------------------------
 # Cấu hình
@@ -111,7 +115,7 @@ ALREADY_HAVE_CODE_BUTTON = "Đã có mã? Nhập mã"
 COOLDOWN_RE = re.compile(r"Vui lòng chờ\s*\d+\s*giây")
 OTP_VALIDITY = timedelta(minutes=5)  # hộp thoại ghi: mã có hiệu lực 5 phút
 OTP_RESEND_COOLDOWN_SEC = 62  # hệ thống bắt chờ 60 giây giữa hai lần gửi mã (+2s dự phòng)
-UI_TIMEOUT_MS = 15_000
+UI_TIMEOUT_MS = 15_000 
 
 # Thông tin tài khoản nhận tiền MỚI: đặt trong .env, không ghi cứng trong script
 BANK_ACCOUNT_NUMBER = os.getenv("BANK_ACCOUNT_NUMBER", "")
@@ -198,7 +202,7 @@ def _decode_part(part: Message) -> str:
 
 def _extract_body(msg: Message) -> str:
     """Ưu tiên text/plain, nếu không có thì dùng text/html."""
-    if not msg.is_multipart():
+    if not msg.is_multipart():  
         return _decode_part(msg)
 
     plain = ""
@@ -862,4 +866,5 @@ if __name__ == "__main__":
             )
     except (RuntimeError, TimeoutError) as exc:
         # Lỗi cấu hình / kết nối đã có thông báo rõ ràng, không cần in traceback
+        logger.log(f"[LỖI] {exc}", 'error')
         sys.exit(f"[LỖI] {exc}")
