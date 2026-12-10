@@ -5,8 +5,9 @@ set PYTHONUTF8=1
 
 rem ============ Settings ============
 set "PROJECT_DIR=C:\Users\ADMIN\Documents\fabi-brw-bot"
-rem Shares the bank bot's Chrome (port 9222, same profile). The tab used is TAB_INDEX
-rem in tasks\fabi_export_daily_sale_report.py (default: the third tab).
+rem Shares the bank bot's Chrome (port 9222, same profile). Each task picks its own tab
+rem (TAB_INDEX in tasks\fabi_4_report.py and tasks\fabi_sale_report.py).
+rem Run times are set in JOBS in tasks\run_all.py.
 set "PROFILE_DIR=C:\chrome_cdp_profile"
 set "CDP_PORT=9222"
 
@@ -43,7 +44,7 @@ goto :start_bot
 :chrome_ready
 echo Chrome is ready.
 
-rem ============ 3. Start the report task ============
+rem ============ 3. Start all report tasks (one scheduler) ============
 :start_bot
 if not exist "%PROJECT_DIR%\venv\Scripts\python.exe" (
     echo Python not found at %PROJECT_DIR%\venv\Scripts\python.exe
@@ -55,14 +56,14 @@ rem Pass the port to the Python task so both always use the same Chrome
 set "REPORT_CDP_URL=http://127.0.0.1:%CDP_PORT%"
 
 echo.
-echo Starting the FABI daily sale report task (yesterday). Close this window to stop it, Chrome stays open.
+echo Starting ALL FABI report tasks (schedule in tasks\run_all.py). Close this window to stop them, Chrome stays open.
 echo.
 rem Runs with python.exe so the terminal stays open and shows the log live
-".\venv\Scripts\python.exe" -m tasks.fabi_export_daily_sale_report
+".\venv\Scripts\python.exe" -m tasks.run_all
 set "RC=%errorlevel%"
 
 echo.
-echo Report task stopped with exit code %RC%.
+echo Run-all scheduler stopped with exit code %RC%.
 pause
 endlocal & exit /b %RC%
 

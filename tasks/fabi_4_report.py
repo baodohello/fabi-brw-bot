@@ -5,8 +5,6 @@ bởi TAB_INDEX (mặc định: tab thứ ba). Đăng nhập FABI lấy từ pro
 """
 
 import os
-import time
-import schedule
 from datetime import datetime, timedelta
 from playwright.sync_api import sync_playwright
 from dotenv import load_dotenv
@@ -171,20 +169,12 @@ def export_4_report():
             return False
 
 def main():
-    # Bắt mọi lỗi: nếu để lỗi lọt ra ngoài, vòng lặp schedule bên dưới sẽ dừng hẳn
-    # và tác vụ sẽ không bao giờ chạy lại nữa
+    # Bắt mọi lỗi: nếu để lỗi lọt ra ngoài, vòng lặp schedule trong run_all.py sẽ dừng hẳn
+    # và tác vụ sẽ không bao giờ chạy lại nữa. Giờ chạy được đặt trong tasks/run_all.py
     try:
         export_4_report()
     except Exception as e:
         logger.log(f"❌ FABI 4 REPORT lỗi: {e}", "error")
 
 if __name__ == "__main__":
-    logger.log("🤖 FABI 4 REPORT đã khởi động chế độ trực chiến 24/7...", "info")
-    schedule.every().day.at("18:00").do(main)
-    main()
-
-
-    print("⏳ Đang chạy ngầm, hệ thống sẽ tự nổ máy khi đến khung giờ hẹn...")
-    while True:
-        schedule.run_pending()
-        time.sleep(10)
+    main()  # chạy một lần ngay (để thử); lịch hằng ngày nằm trong tasks/run_all.py

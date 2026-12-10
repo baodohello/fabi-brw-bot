@@ -12,12 +12,10 @@ import json
 import os
 import subprocess
 import sys
-import time
 from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlencode
 
-import schedule
 from dotenv import load_dotenv
 from playwright.sync_api import sync_playwright
 
@@ -30,7 +28,7 @@ VN_TZ = pytz.timezone("Asia/Ho_Chi_Minh")
 
 
 FILE_DOWNLOAD_DIR = "./downloads/sales_reports"
-CONVERT_SCRIPT = Path(__file__).with_name("json_invoice_to_excel.py")  # đặt cùng thư mục
+CONVERT_SCRIPT = Path(__file__).resolve().parent.parent / "utils" / "json_invoice_to_excel.py"
 FABI_BASE = "https://fabi.ipos.vn"
 API_BASE = "https://posapi.ipos.vn"
 CDP_URL = os.getenv("REPORT_CDP_URL", "http://127.0.0.1:9222")
@@ -247,7 +245,7 @@ def export_sales(context) -> bool:
 
 
 def main():
-    # Bắt mọi lỗi: nếu để lỗi lọt ra ngoài, vòng lặp schedule bên dưới sẽ dừng hẳn
+    # Bắt mọi lỗi: nếu để lỗi lọt ra ngoài, vòng lặp schedule trong run_all.py sẽ dừng hẳn
     try:
         with sync_playwright() as p:
             try:
@@ -255,7 +253,7 @@ def main():
             except Exception as e:
                 raise RuntimeError(
                     f"Không kết nối được Chrome tại {CDP_URL} ({type(e).__name__}). "
-                    "Hãy mở Chrome bằng start_fabi_export_sale_report.bat."
+                    "Hãy mở Chrome bằng start_run_all.bat."
                 ) from e
             export_sales(browser.contexts[0])
     except Exception as e:
@@ -267,11 +265,4 @@ def main():
 
 
 if __name__ == "__main__":
-    print("🤖 FABI REPORT đã khởi động chế độ trực chiến 24/7...")
-    schedule.every().day.at("17:00").do(main)
-    main()
-
-    print("⏳ Đang chạy ngầm, hệ thống sẽ tự nổ máy khi đến khung giờ hẹn...")
-    while True:
-        schedule.run_pending()
-        time.sleep(10)
+    main()  # chạy một lần ngay (để thử); lịch hằng ngày nằm trong tasks/run_all.py

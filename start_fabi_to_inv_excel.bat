@@ -12,9 +12,9 @@ rem ============ Settings ============
 
 set "PROJECT_DIR=C:\Users\ADMIN\Documents\fabi-brw-bot"
 
-rem Put json_invoice_to_excel.py in the project folder, or point SCRIPT somewhere else
+rem The converter script lives in the utils folder; point SCRIPT somewhere else if you move it
 
-set "SCRIPT=%PROJECT_DIR%\tasks\json_invoice_to_excel.py"
+set "SCRIPT=%PROJECT_DIR%\utils\json_invoice_to_excel.py"
 
 rem Optional switches, for example:  --recalc-vat   or   --include-invoiced
 

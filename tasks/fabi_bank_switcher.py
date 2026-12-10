@@ -6,9 +6,7 @@ Script kết nối vào Chrome đang mở sẵn qua CDP, nên cần chạy Chrom
 và đã đăng nhập FABI.
 
 Biến môi trường (có thể đặt trong .env):
-    GMAIL_USER           địa chỉ Gmail nhận OTP
-    GMAIL_APP_PASSWORD   App Password của Gmail (cần bật 2FA + IMAP)
-    OTP_SENDER           (tuỳ chọn) chuỗi có trong địa chỉ/tên người gửi, mặc định "ipos"
+    GMAIL_USER / GMAIL_APP_PASSWORD / OTP_SENDER   xem modules/gmail_otp.py (phần đọc OTP từ Gmail)
     CDP_URL              (tuỳ chọn) mặc định http://127.0.0.1:9222
     BANK_ACC_NUM_OANH  / BANK_ACC_NAME_OANH    tài khoản nhận tiền OANH (số + tên)
     BANK_ACC_NUM_NUTRI / BANK_ACC_NAME_NUTRI   tài khoản nhận tiền NUTRI (số + tên)
@@ -20,8 +18,8 @@ Chạy:
     python fabi_otp_automation.py --fill-only # chỉ điền số/tên tài khoản, KHÔNG bấm Lưu, KHÔNG gửi OTP
     python fabi_otp_automation.py --only HK   # chỉ chạy cửa hàng tên HK (để chạy lại cửa hàng bị lỗi)
     python fabi_otp_automation.py --account OANH   # chạy ngay một lượt, áp tài khoản OANH cho mọi cửa hàng
-    python fabi_otp_automation.py --schedule       # chạy liên tục theo SCHEDULE_RUNS, thứ Hai–thứ Sáu
-                                                   # (cần: pip install schedule; giờ theo đồng hồ máy)
+
+Lịch chạy hằng ngày KHÔNG nằm ở đây: đặt trong BANK_JOBS của tasks/run_all.py, file đó gọi main(account).
 
 Chạy thử riêng phần Gmail (không đụng tới FABI):
     python fabi_otp_automation.py --test-otp
@@ -29,9 +27,6 @@ Chạy thử riêng phần Gmail (không đụng tới FABI):
 from __future__ import annotations
 
 import argparse
-import email
-import html
-import imaplib
 import json
 import os
 import re
@@ -39,9 +34,6 @@ import sys
 import time
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from email.header import decode_header
-from email.message import Message
-from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -55,6 +47,7 @@ from playwright.sync_api import (
 )
 
 from modules.discord_logger import DiscordLogger
+from modules.gmail_otp import require_credentials, wait_for_gmail_otp
 
 load_dotenv()  # đọc .env nếu có
 logger = DiscordLogger( )
@@ -63,19 +56,6 @@ logger = DiscordLogger( )
 # ----------------------------------------------------------------------------
 # Cấu hình
 # ----------------------------------------------------------------------------
-GMAIL_USER = os.getenv("GMAIL_USER", "")
-GMAIL_APP_PASSWORD = os.getenv("GMAIL_APP_PASSWORD", "")
-IMAP_HOST = "imap.gmail.com"
-IMAP_PORT = 993
-IMAP_MAILBOX = "INBOX"  # nếu OTP rơi vào Spam, đổi sang "[Gmail]/Spam"
-
-OTP_SENDER = os.getenv("OTP_SENDER", "ipos")
-OTP_TIMEOUT_SEC = 300
-OTP_POLL_SEC = 5
-MAX_MESSAGES = 15  # chỉ xét tối đa N thư mới nhất mỗi lần quét
-# Lùi nhẹ để tránh lệch đồng hồ giữa máy local và mail server
-CLOCK_SKEW = timedelta(seconds=15)
-
 CDP_URL = os.getenv("CDP_URL", "http://127.0.0.1:9222")
 FABI_HOST = "fabi.ipos.vn"
 
@@ -128,25 +108,6 @@ BANK_ACCOUNTS: dict[str, tuple[str, str]] = {
     "NUTRI": (os.getenv("BANK_ACC_NUM_NUTRI", ""), os.getenv("BANK_ACC_NAME_NUTRI", "")),
 }
 
-# Lịch chạy (giờ theo đồng hồ MÁY, thứ Hai–thứ Sáu): (giờ:phút dạng HH:MM, khoá tài khoản).
-# Mỗi lượt áp tài khoản đó cho MỌI cửa hàng trong STORES. Viết theo thứ tự thời gian.
-SCHEDULE_RUNS = [
-    ("06:00", "OANH"),
-    ("09:00", "NUTRI"),
-    ("12:00", "OANH"),
-    # ("12:05", "NUTRI"),
-    # ("12:25", "OANH"),
-    ("13:30", "NUTRI"),
-    ("16:30", "OANH"),
-    # ("17:00", "NUTRI"),
-    # ("17:15", "OANH"),
-    # ("18:00", "NUTRI"),
-    # ("18:15", "OANH"),
-]
-WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday")
-# Nếu máy ngủ/bị trễ quá số phút này so với giờ hẹn thì BỎ QUA lượt đó. Ngoài ra, một lượt cũng
-# bị bỏ qua nếu đã có lượt SAU nó tới giờ (chỉ lượt mới nhất mới đúng tài khoản cần áp).
-MAX_LATE_MINUTES = 180  # = khoảng cách dài nhất giữa hai lượt (06:00 → 09:00)
 RUN_LOG = Path(__file__).resolve().parent / "fabi_runs.log"  # nhật ký các lần chạy
 
 # Mục "Cấu hình VietQr" trên trang cửa hàng (theo HTML thật)
@@ -158,214 +119,6 @@ SAVE_BUTTON = "Lưu"
 # Nút "Đồng ý" trên khung thông báo VietQr — phải bấm nút này trước, nếu không các ô
 # số tài khoản / tên tài khoản vẫn ở trạng thái disabled, không điền được.
 VIETQR_AGREE_BUTTON = "Đồng ý"
-
-# 6 chữ số đứng riêng, không dính vào chữ/số khác, không phải mã màu (#333333)
-OTP_RE = re.compile(r"(?<![#\w.])(\d{6})(?!\w)")
-
-
-# ----------------------------------------------------------------------------
-# Tiện ích xử lý email
-# ----------------------------------------------------------------------------
-def _require_credentials() -> None:
-    if not GMAIL_USER or not GMAIL_APP_PASSWORD:
-        raise RuntimeError(
-            "Thiếu GMAIL_USER hoặc GMAIL_APP_PASSWORD. "
-            "Hãy đặt hai biến này trong môi trường hoặc file .env trước khi chạy."
-        )
-
-
-def _decode_str(value: object | None) -> str:
-    if not value:
-        return ""
-    decoded: list[str] = []
-    for text, enc in decode_header(str(value)):
-        if isinstance(text, bytes):
-            try:
-                decoded.append(text.decode(enc or "utf-8", errors="ignore"))
-            except LookupError:  # charset lạ
-                decoded.append(text.decode("utf-8", errors="ignore"))
-        else:
-            decoded.append(text)
-    return "".join(decoded)
-
-
-def _decode_part(part: Message) -> str:
-    payload = part.get_payload(decode=True)
-    if not isinstance(payload, bytes):
-        return ""
-    charset = part.get_content_charset() or "utf-8"
-    try:
-        return payload.decode(charset, errors="ignore")
-    except LookupError:
-        return payload.decode("utf-8", errors="ignore")
-
-
-def _extract_body(msg: Message) -> str:
-    """Ưu tiên text/plain, nếu không có thì dùng text/html."""
-    if not msg.is_multipart():  
-        return _decode_part(msg)
-
-    plain = ""
-    html_body = ""
-    for part in msg.walk():
-        if "attachment" in str(part.get("Content-Disposition", "")).lower():
-            continue
-        ctype = part.get_content_type()
-        if ctype == "text/plain" and not plain:
-            plain = _decode_part(part)
-        elif ctype == "text/html" and not html_body:
-            html_body = _decode_part(part)
-    return plain or html_body
-
-
-def _to_text(body: str) -> str:
-    """Bỏ <style>/<script> (nơi hay chứa mã màu 6 chữ số), bỏ thẻ HTML, giải mã entity."""
-    text = re.sub(r"(?is)<(style|script)\b.*?</\1>", " ", body)
-    text = re.sub(r"<[^>]+>", " ", text)
-    return html.unescape(text)
-
-
-def _extract_otp(body: str) -> str | None:
-    match = OTP_RE.search(_to_text(body))
-    return match.group(1) if match else None
-
-
-# ----------------------------------------------------------------------------
-# Lấy OTP từ Gmail qua IMAP
-# ----------------------------------------------------------------------------
-def _safe_logout(mail: imaplib.IMAP4 | None) -> None:
-    if mail is None:
-        return
-    try:
-        mail.logout()
-    except Exception:
-        pass
-
-
-def _connect() -> imaplib.IMAP4_SSL:
-    mail = imaplib.IMAP4_SSL(IMAP_HOST, IMAP_PORT)
-    try:
-        mail.login(GMAIL_USER, GMAIL_APP_PASSWORD)
-    except imaplib.IMAP4.error as exc:
-        _safe_logout(mail)
-        # Sai mật khẩu/App Password: dừng ngay, không retry để tránh bị Google khoá
-        raise RuntimeError(
-            "Đăng nhập Gmail thất bại. Kiểm tra GMAIL_USER, App Password "
-            "và đã bật IMAP trong cài đặt Gmail chưa."
-        ) from exc
-    return mail
-
-
-def _scan_mailbox(
-    mail: imaplib.IMAP4_SSL,
-    sender_filter: str,
-    threshold: datetime,
-    checked: set[bytes],
-    exclude: set[str],
-) -> str | None:
-    """Quét các thư mới, trả về OTP nếu tìm thấy. Không đánh dấu thư là đã đọc."""
-    status, _ = mail.select(IMAP_MAILBOX, readonly=True)
-    if status != "OK":
-        return None
-
-    # Thu hẹp phía server bằng cú pháp tìm kiếm của Gmail
-    query = "newer_than:1d"
-    if sender_filter:
-        query = f"from:{sender_filter} {query}"
-    status, data = mail.uid("SEARCH", "X-GM-RAW", f'"{query}"')
-    if status != "OK" or not data:
-        return None
-    raw_uids = data[0]
-    if not isinstance(raw_uids, bytes):
-        return None
-
-    # Duyệt từ thư mới nhất về cũ hơn
-    for uid in reversed(raw_uids.split()[-MAX_MESSAGES:]):
-        if uid in checked:
-            continue
-
-        # BODY.PEEK[] không làm thư bị đánh dấu \Seen
-        status, msg_data = mail.uid("FETCH", uid.decode(), "(BODY.PEEK[])")
-        if status != "OK" or not msg_data:
-            continue
-        item = msg_data[0]
-        if not isinstance(item, tuple) or not isinstance(item[1], bytes):
-            continue
-
-        checked.add(uid)
-        msg = email.message_from_bytes(item[1])
-
-        # 1. Kiểm tra thời gian gửi
-        date_header = msg.get("Date")
-        if not date_header:
-            continue
-        try:
-            msg_dt = parsedate_to_datetime(str(date_header))
-        except (TypeError, ValueError):
-            continue
-        if msg_dt.tzinfo is None:
-            msg_dt = msg_dt.replace(tzinfo=timezone.utc)
-        if msg_dt < threshold:
-            continue
-
-        # 2. Bắt buộc đúng người gửi (tránh nhặt nhầm OTP của dịch vụ khác)
-        from_str = _decode_str(msg.get("From")).lower()
-        if sender_filter and sender_filter.lower() not in from_str:
-            continue
-
-        # 3. Trích xuất mã 6 chữ số
-        code = _extract_otp(_extract_body(msg))
-        if code and code not in exclude:  # bỏ qua mã đã dùng cho cửa hàng trước
-            return code
-
-    return None
-
-
-def wait_for_gmail_otp(
-    sent_after: datetime,
-    sender_filter: str = OTP_SENDER,
-    timeout_sec: int = OTP_TIMEOUT_SEC,
-    poll_sec: int = OTP_POLL_SEC,
-    exclude: set[str] | None = None,
-) -> str:
-    """
-    Polling Gmail qua IMAP tối đa `timeout_sec` giây để lấy mã OTP 6 số
-    đến sau mốc `sent_after`. Dùng một kết nối duy nhất, tự kết nối lại khi lỗi mạng.
-    """
-    _require_credentials()
-    if sent_after.tzinfo is None:
-        sent_after = sent_after.replace(tzinfo=timezone.utc)
-
-    threshold = sent_after - CLOCK_SKEW
-    deadline = time.monotonic() + timeout_sec
-    checked: set[bytes] = set()
-    skip = exclude or set()
-    mail: imaplib.IMAP4_SSL | None = None
-
-    print(f"[OTP] Đang chờ email OTP (tối đa {timeout_sec}s)...")
-    try:
-        while time.monotonic() < deadline:
-            try:
-                if mail is None:
-                    mail = _connect()
-                code = _scan_mailbox(mail, sender_filter, threshold, checked, skip)
-                if code:
-                    return code
-            except (imaplib.IMAP4.error, OSError) as exc:
-                # Lỗi mạng/IMAP tạm thời -> đóng kết nối và thử lại ở vòng sau.
-                # (Lỗi đăng nhập đã được _connect đổi thành RuntimeError nên không bị nuốt.)
-                print(f"[OTP] Lỗi tạm thời khi kiểm tra mail: {exc}")
-                _safe_logout(mail)
-                mail = None
-            time.sleep(poll_sec)
-    finally:
-        _safe_logout(mail)
-
-    raise TimeoutError(
-        f"Không nhận được email OTP trong {timeout_sec}s. "
-        f"Kiểm tra OTP_SENDER (hiện là '{sender_filter}') có khớp địa chỉ người gửi thật, "
-        "và thư không nằm trong Spam."
-    )
 
 
 # ----------------------------------------------------------------------------
@@ -610,8 +363,7 @@ def _resolve_jobs(only: str | None = None, account: str | None = None) -> list[J
         if not number or not name:
             keys = "|".join(BANK_ACCOUNTS)
             raise RuntimeError(
-                "Chưa chọn tài khoản nhận tiền. Hãy chạy với một trong hai:\n"
-                "    --schedule            chạy liên tục theo lịch SCHEDULE_RUNS\n"
+                "Chưa chọn tài khoản nhận tiền. Hãy chạy với:\n"
                 f"    --account {keys}   chạy ngay một lượt với tài khoản đó\n"
                 "(số/tên tài khoản lấy từ .env: BANK_ACC_NUM_<KHOÁ> và BANK_ACC_NAME_<KHOÁ>)"
             )
@@ -736,7 +488,7 @@ def run(
     """Trả về 0 nếu mọi cửa hàng thành công, 1 nếu có cửa hàng lỗi."""
     jobs = _resolve_jobs(only, account)  # kiểm tra cấu hình trước khi mở trình duyệt
     if not fill_only:
-        _require_credentials()  # --fill-only không cần Gmail
+        require_credentials()  # --fill-only không cần Gmail
 
     label = f"tài khoản {account}" if account else "tài khoản mặc định"
     _log(f"Bắt đầu: {label}, {len(jobs)} cửa hàng" + (" (--fill-only)" if fill_only else ""))
@@ -764,60 +516,18 @@ def run(
     return 0 if all(error is None for _, error in results) else 1
 
 
-def _scheduled_job(at: str, account: str) -> None:
-    """Một lượt chạy theo lịch. Mọi lỗi chỉ được ghi nhật ký, KHÔNG làm dừng bộ lập lịch."""
-    now = datetime.now()
-    hh, mm = (int(x) for x in at.split(":"))
-    due = now.replace(hour=hh, minute=mm, second=0, microsecond=0)
-    # Phép chia dư theo ngày để vẫn đúng khi lượt trễ vắt qua nửa đêm
-    late = (now - due) % timedelta(days=1)
-    if late > timedelta(minutes=MAX_LATE_MINUTES):
-        _log(
-            f"BỎ QUA lượt {at} (tài khoản {account}): trễ {int(late.total_seconds() // 60)} phút "
-            "(máy ngủ hoặc tắt?)."
-        )
-        return
-    # Đã có lượt SAU lượt này tới giờ (máy vừa tỉnh dậy, hoặc lượt trước chạy quá lâu):
-    # chỉ lượt mới nhất mới đúng tài khoản cần áp, nên bỏ qua lượt cũ.
-    newer = [t for t, _ in SCHEDULE_RUNS if at < t <= f"{now:%H:%M}"]
-    if newer:
-        _log(f"BỎ QUA lượt {at} (tài khoản {account}): lượt {max(newer)} đã tới giờ, sẽ chạy lượt đó.")
-        return
+def main(account: str) -> None:
+    """Một lượt đổi tài khoản cho MỌI cửa hàng, dùng khi gọi từ tasks/run_all.py.
+
+    Mọi lỗi chỉ được ghi nhật ký, KHÔNG ném ra ngoài, để vòng lặp lịch của run_all không bị dừng.
+    """
     try:
         code = run(wait_at_end=False, account=account)
-        _log(f"Xong lượt {at} (tài khoản {account}): " + ("thành công" if code == 0 else "CÓ LỖI, xem các dòng trên"))
+        _log(f"Xong lượt (tài khoản {account}): " + ("thành công" if code == 0 else "CÓ LỖI, xem các dòng trên"))
     except Exception as exc:
-        _log(f"LỖI lượt {at} (tài khoản {account}): {_first_line(str(exc)) or type(exc).__name__}")
-
-
-def run_scheduler() -> None:
-    """Chạy liên tục: mỗi ngày thứ Hai–thứ Sáu, thực hiện các lượt trong SCHEDULE_RUNS."""
-    import schedule  # chỉ cần khi dùng --schedule (pip install schedule)
-
-    _require_credentials()
-    for at, _ in SCHEDULE_RUNS:
-        if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", at):
-            raise RuntimeError(f"Giờ '{at}' trong SCHEDULE_RUNS phải có dạng HH:MM (24 giờ, ví dụ 06:00).")
-    if [at for at, _ in SCHEDULE_RUNS] != sorted(at for at, _ in SCHEDULE_RUNS):
-        raise RuntimeError("SCHEDULE_RUNS phải viết theo thứ tự thời gian tăng dần.")
-    for key in dict.fromkeys(k for _, k in SCHEDULE_RUNS):
-        _resolve_jobs(account=key)  # lỗi cấu hình báo ngay bây giờ, không đợi tới 6h sáng mai
-
-    for day in WEEKDAYS:
-        for at, key in SCHEDULE_RUNS:
-            getattr(schedule.every(), day).at(at).do(_scheduled_job, at, key)
-
-    plan = ", ".join(f"{at} {key}" for at, key in SCHEDULE_RUNS)
-    nxt = schedule.next_run()
-    _log(
-        f"Đã đặt lịch thứ Hai–thứ Sáu (giờ máy): {plan}. "
-        f"Lượt kế tiếp: {nxt:%Y-%m-%d %H:%M}. Nhấn Ctrl+C để dừng."
-        if nxt
-        else f"Đã đặt lịch thứ Hai–thứ Sáu (giờ máy): {plan}."
-    )
-    while True:
-        schedule.run_pending()
-        time.sleep(20)
+        msg = f"LỖI lượt (tài khoản {account}): {_first_line(str(exc)) or type(exc).__name__}"
+        _log(msg)
+        logger.log(f"❌ FABI BANK SWITCHER {msg}", "error")
 
 
 def _parse_args(argv: list[str]) -> argparse.Namespace:
@@ -831,30 +541,17 @@ def _parse_args(argv: list[str]) -> argparse.Namespace:
         choices=sorted(BANK_ACCOUNTS),
         help="chạy ngay một lượt với tài khoản này (BANK_ACC_NUM_<KHOÁ>/NAME_<KHOÁ> trong .env) cho mọi cửa hàng",
     )
-    ap.add_argument(
-        "--schedule",
-        action="store_true",
-        help="chạy liên tục theo SCHEDULE_RUNS (thứ Hai–thứ Sáu, giờ theo đồng hồ máy)",
-    )
     return ap.parse_args(argv)
 
 
 if __name__ == "__main__":
     args = _parse_args(sys.argv[1:])
-    if args.schedule and (args.account or args.only or args.fill_only or args.test_otp):
-        sys.exit("--schedule không dùng chung với --account / --only / --fill-only / --test-otp.")
-
     try:
         if args.test_otp:
-            _require_credentials()
+            require_credentials()
             print("Hãy yêu cầu gửi OTP ngay bây giờ (script sẽ chờ tối đa 120s)...")
             found = wait_for_gmail_otp(sent_after=datetime.now(timezone.utc), timeout_sec=120)
             print(f"Đọc được mã {found[:2]}**** ({len(found)} chữ số)")
-        elif args.schedule:
-            try:
-                run_scheduler()
-            except KeyboardInterrupt:
-                _log("Đã dừng bộ lập lịch (Ctrl+C).")
         else:
             sys.exit(
                 run(
