@@ -46,14 +46,3 @@ python -m tasks.invoice_validator.main
 chrome user data dir 
 C:\Users\ADMIN\AppData\Local\Google\Chrome\User Data
 
-
-## 📋 Mã quy ước
-
-| Mã | Ý nghĩa |
-|---|---|
-| `3` / `4` | Cửa hàng: Đống Đa / Trung Kính |
-| `A` / `B` / `C` | Phương thức: Chuyển khoản / Tiền mặt / Quẹt thẻ |
-
-## 📁 Cấu trúc dự án
-
-Xem chi tiết trong [`AGENTS.md`](./AGENTS.md).

@@ -230,3 +230,38 @@
 2026-12-10 13:31:34   OK   HK
 2026-12-10 13:31:34   OK   TK
 2026-12-10 13:31:35 Xong lượt (tài khoản NUTRI): thành công
+2026-12-10 16:30:05 Bắt đầu: tài khoản OANH, 2 cửa hàng
+2026-12-10 16:31:30 Kết quả:
+2026-12-10 16:31:30   OK   HK
+2026-12-10 16:31:30   OK   TK
+2026-12-10 16:31:30 Xong lượt (tài khoản OANH): thành công
+2026-12-11 06:00:04 Bắt đầu: tài khoản OANH, 2 cửa hàng
+2026-12-11 06:00:41 Kết quả:
+2026-12-11 06:00:41   LỖI  HK: Hộp thoại 'Xác nhận đổi tài khoản nhận tiền' chưa mở. Hãy thêm bước mở nó (sửa tài khoản nhận tiền, bấm Lưu) trong edit_store_info().
+2026-12-11 06:00:41   LỖI  TK: Hộp thoại 'Xác nhận đổi tài khoản nhận tiền' chưa mở. Hãy thêm bước mở nó (sửa tài khoản nhận tiền, bấm Lưu) trong edit_store_info().
+2026-12-11 06:00:41 Xong lượt (tài khoản OANH): CÓ LỖI, xem các dòng trên
+2026-12-11 09:00:03 Bắt đầu: tài khoản NUTRI, 2 cửa hàng
+2026-12-11 09:01:23 Kết quả:
+2026-12-11 09:01:23   OK   HK
+2026-12-11 09:01:23   OK   TK
+2026-12-11 09:01:23 Xong lượt (tài khoản NUTRI): thành công
+2026-12-11 12:00:03 Bắt đầu: tài khoản OANH, 2 cửa hàng
+2026-12-11 12:01:39 Kết quả:
+2026-12-11 12:01:39   OK   HK
+2026-12-11 12:01:39   OK   TK
+2026-12-11 12:01:39 Xong lượt (tài khoản OANH): thành công
+2026-12-11 13:30:09 Bắt đầu: tài khoản NUTRI, 2 cửa hàng
+2026-12-11 13:31:36 Kết quả:
+2026-12-11 13:31:36   OK   HK
+2026-12-11 13:31:36   OK   TK
+2026-12-11 13:31:36 Xong lượt (tài khoản NUTRI): thành công
+2026-12-11 16:30:06 Bắt đầu: tài khoản OANH, 2 cửa hàng
+2026-12-11 16:31:41 Kết quả:
+2026-12-11 16:31:41   OK   HK
+2026-12-11 16:31:41   OK   TK
+2026-12-11 16:31:41 Xong lượt (tài khoản OANH): thành công
+2026-12-14 06:00:01 Bắt đầu: tài khoản OANH, 2 cửa hàng
+2026-12-14 06:00:44 Kết quả:
+2026-12-14 06:00:44   LỖI  HK: Hộp thoại 'Xác nhận đổi tài khoản nhận tiền' chưa mở. Hãy thêm bước mở nó (sửa tài khoản nhận tiền, bấm Lưu) trong edit_store_info().
+2026-12-14 06:00:44   LỖI  TK: Hộp thoại 'Xác nhận đổi tài khoản nhận tiền' chưa mở. Hãy thêm bước mở nó (sửa tài khoản nhận tiền, bấm Lưu) trong edit_store_info().
+2026-12-14 06:00:44 Xong lượt (tài khoản OANH): CÓ LỖI, xem các dòng trên
