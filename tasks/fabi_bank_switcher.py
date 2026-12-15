@@ -382,8 +382,29 @@ def accept_vietqr_notice(page: Page) -> None:
         print("[FORM] Đã bấm 'Đồng ý' ở thông báo VietQr.")
 
 
-def fill_bank_account(page: Page, number: str, name: str) -> None:
-    """Điền số tài khoản và tên tài khoản trong mục Cấu hình VietQr, rồi kiểm tra lại."""
+def _normalize(value: str) -> str:
+    """Bỏ khoảng trắng thừa và không phân biệt hoa/thường khi so sánh."""
+    return " ".join(value.split()).upper()
+
+
+def _read_current_account(section: Locator) -> tuple[str, str]:
+    """Đọc số tài khoản và tên tài khoản đang lưu (ô vẫn đọc được khi đang disabled).
+    Chờ tối đa vài giây vì dữ liệu cửa hàng có thể tải sau khi khung đã hiện."""
+    number_box = section.get_by_placeholder(ACCOUNT_NUMBER_PLACEHOLDER, exact=True)
+    name_box = section.get_by_placeholder(ACCOUNT_NAME_PLACEHOLDER, exact=True)
+    number_box.wait_for(state="attached", timeout=UI_TIMEOUT_MS)
+    for _ in range(10):
+        current_number = number_box.input_value()
+        if current_number.strip():
+            break
+        section.page.wait_for_timeout(500)
+    return current_number, name_box.input_value()
+
+
+def fill_bank_account(page: Page, number: str, name: str) -> bool:
+    """Điền số tài khoản và tên tài khoản trong mục Cấu hình VietQr, rồi kiểm tra lại.
+
+    Trả về False (không điền gì) nếu tài khoản đang lưu đã đúng, True nếu đã điền mới."""
     section = page.locator(VIETQR_SECTION)
     try:
         section.wait_for(state="visible", timeout=UI_TIMEOUT_MS)
@@ -392,6 +413,11 @@ def fill_bank_account(page: Page, number: str, name: str) -> None:
             f"Không thấy mục VietQr ({VIETQR_SECTION}) trên trang. "
             "Kiểm tra lại URL của cửa hàng trong STORES hoặc tab đang được điều khiển."
         ) from exc
+
+    current_number, current_name = _read_current_account(section)
+    if _normalize(current_number) == _normalize(number) and _normalize(current_name) == _normalize(name):
+        print(f"[FORM] Tài khoản đang lưu đã đúng (...{number[-4:]}, {current_name}), không cần đổi.")
+        return False
 
     accept_vietqr_notice(page)  # mở khoá các ô trước khi điền
 
@@ -408,6 +434,7 @@ def fill_bank_account(page: Page, number: str, name: str) -> None:
         if box.input_value() != value:
             raise RuntimeError(f"Ô '{placeholder}' không giữ giá trị vừa điền.")
     print("[FORM] Đã điền số tài khoản và tên tài khoản.")
+    return True
 
 
 def open_confirm_dialog(page: Page) -> None:
@@ -429,7 +456,9 @@ def edit_store_info(
     """Mở trang cửa hàng, đổi tài khoản nhận tiền, rồi xác thực bằng OTP từ Gmail."""
     page.goto(store.url)
 
-    fill_bank_account(page, number, name)
+    if not fill_bank_account(page, number, name):
+        _log(f"[BỎ QUA] {store.name}: tài khoản ...{number[-4:]} đã đúng, không đổi.")
+        return
     if fill_only:
         print("[FORM] --fill-only: đã điền xong, dừng trước khi bấm Lưu.")
         return
