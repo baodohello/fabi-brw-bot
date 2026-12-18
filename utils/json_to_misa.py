@@ -3,7 +3,7 @@
 Chạy từ thư mục gốc dự án:
     python -m utils.json_to_misa 2026-12-15                          -> Grab + Shopee, từ BH00000
     python -m utils.json_to_misa 2026-12-15 --start BH25607          -> bắt đầu từ BH25607
-    python -m utils.json_to_misa 2026-12-15 --source shopee          -> chỉ Shopee (grab | shopee | all)
+    python -m utils.json_to_misa 2026-12-17 --source all --start BH25800          -> chỉ Shopee (grab | shopee | all)
 
 Nguồn dữ liệu:
   * Grab:   downloads/grab/<yyyymmdd>_<cửa hàng>_grab_order_details.json  (do utils.get_gf_inv tải về)
@@ -315,6 +315,7 @@ def build_rows(customer_code: str, orders: list[dict], vouchers: VoucherNumbers,
                 "Ngày chứng từ (*)": day,
                 "Số chứng từ (*)": voucher,
                 "Mã khách hàng": customer_code,
+                # todo: add "Tên khách hàng"  and "Diễn giải/Lý do nộp"
                 "Mã dịch vụ (*)": mapped.get("code", ""),
                 "Tên dịch vụ ": mapped.get("name") or name,
                 "ĐVT": mapped.get("unit") or DEFAULT_UNIT,

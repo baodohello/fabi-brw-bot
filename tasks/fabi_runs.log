@@ -280,3 +280,78 @@
 2026-12-15 09:01:41   OK   HK
 2026-12-15 09:01:41   OK   TK
 2026-12-15 09:01:41 Xong lượt (tài khoản NUTRI): thành công
+2026-12-15 12:00:02 Bắt đầu: tài khoản OANH, 2 cửa hàng
+2026-12-15 12:01:39 Kết quả:
+2026-12-15 12:01:39   OK   HK
+2026-12-15 12:01:39   OK   TK
+2026-12-15 12:01:39 Xong lượt (tài khoản OANH): thành công
+2026-12-15 13:30:09 Bắt đầu: tài khoản NUTRI, 2 cửa hàng
+2026-12-15 13:31:44 Kết quả:
+2026-12-15 13:31:44   OK   HK
+2026-12-15 13:31:44   OK   TK
+2026-12-15 13:31:44 Xong lượt (tài khoản NUTRI): thành công
+2026-12-15 16:30:04 Bắt đầu: tài khoản OANH, 2 cửa hàng
+2026-12-15 16:31:41 Kết quả:
+2026-12-15 16:31:41   OK   HK
+2026-12-15 16:31:41   OK   TK
+2026-12-15 16:31:41 Xong lượt (tài khoản OANH): thành công
+2026-12-16 06:00:01 Bắt đầu: tài khoản OANH, 2 cửa hàng
+2026-12-16 06:00:44 Kết quả:
+2026-12-16 06:00:44   LỖI  HK: Hộp thoại 'Xác nhận đổi tài khoản nhận tiền' chưa mở. Hãy thêm bước mở nó (sửa tài khoản nhận tiền, bấm Lưu) trong edit_store_info().
+2026-12-16 06:00:44   LỖI  TK: Hộp thoại 'Xác nhận đổi tài khoản nhận tiền' chưa mở. Hãy thêm bước mở nó (sửa tài khoản nhận tiền, bấm Lưu) trong edit_store_info().
+2026-12-16 06:00:44 Xong lượt (tài khoản OANH): CÓ LỖI, xem các dòng trên
+2026-12-16 09:00:04 Bắt đầu: tài khoản NUTRI, 2 cửa hàng
+2026-12-16 09:01:46 Kết quả:
+2026-12-16 09:01:46   OK   HK
+2026-12-16 09:01:46   OK   TK
+2026-12-16 09:01:46 Xong lượt (tài khoản NUTRI): thành công
+2026-12-16 12:00:06 Bắt đầu: tài khoản OANH, 2 cửa hàng
+2026-12-16 12:01:44 Kết quả:
+2026-12-16 12:01:44   OK   HK
+2026-12-16 12:01:44   OK   TK
+2026-12-16 12:01:44 Xong lượt (tài khoản OANH): thành công
+2026-12-16 13:30:04 Bắt đầu: tài khoản NUTRI, 2 cửa hàng
+2026-12-16 13:31:40 Kết quả:
+2026-12-16 13:31:40   OK   HK
+2026-12-16 13:31:40   OK   TK
+2026-12-16 13:31:40 Xong lượt (tài khoản NUTRI): thành công
+2026-12-16 16:30:01 Bắt đầu: tài khoản OANH, 2 cửa hàng
+2026-12-16 16:31:38 Kết quả:
+2026-12-16 16:31:38   OK   HK
+2026-12-16 16:31:38   OK   TK
+2026-12-16 16:31:38 Xong lượt (tài khoản OANH): thành công
+2026-12-17 06:00:00 Bắt đầu: tài khoản OANH, 2 cửa hàng
+2026-12-17 06:00:33 Kết quả:
+2026-12-17 06:00:33   LỖI  HK: Không thấy mục VietQr (#sd-vietqr) trên trang. Kiểm tra lại URL của cửa hàng trong STORES hoặc tab đang được điều khiển.
+2026-12-17 06:00:33   LỖI  TK: Không thấy mục VietQr (#sd-vietqr) trên trang. Kiểm tra lại URL của cửa hàng trong STORES hoặc tab đang được điều khiển.
+2026-12-17 06:00:33 Xong lượt (tài khoản OANH): CÓ LỖI, xem các dòng trên
+2026-12-17 09:00:05 Bắt đầu: tài khoản NUTRI, 2 cửa hàng
+2026-12-17 09:01:40 Kết quả:
+2026-12-17 09:01:40   OK   HK
+2026-12-17 09:01:40   OK   TK
+2026-12-17 09:01:40 Xong lượt (tài khoản NUTRI): thành công
+2026-12-17 12:00:01 Bắt đầu: tài khoản OANH, 2 cửa hàng
+2026-12-17 12:01:38 Kết quả:
+2026-12-17 12:01:38   OK   HK
+2026-12-17 12:01:38   OK   TK
+2026-12-17 12:01:38 Xong lượt (tài khoản OANH): thành công
+2026-12-17 13:30:08 Bắt đầu: tài khoản NUTRI, 2 cửa hàng
+2026-12-17 13:31:32 Kết quả:
+2026-12-17 13:31:32   OK   HK
+2026-12-17 13:31:32   OK   TK
+2026-12-17 13:31:32 Xong lượt (tài khoản NUTRI): thành công
+2026-12-17 16:30:02 Bắt đầu: tài khoản OANH, 2 cửa hàng
+2026-12-17 16:31:40 Kết quả:
+2026-12-17 16:31:40   OK   HK
+2026-12-17 16:31:40   OK   TK
+2026-12-17 16:31:40 Xong lượt (tài khoản OANH): thành công
+2026-12-18 06:00:09 Bắt đầu: tài khoản OANH, 2 cửa hàng
+2026-12-18 06:00:51 Kết quả:
+2026-12-18 06:00:51   LỖI  HK: Hộp thoại 'Xác nhận đổi tài khoản nhận tiền' chưa mở. Hãy thêm bước mở nó (sửa tài khoản nhận tiền, bấm Lưu) trong edit_store_info().
+2026-12-18 06:00:51   LỖI  TK: Hộp thoại 'Xác nhận đổi tài khoản nhận tiền' chưa mở. Hãy thêm bước mở nó (sửa tài khoản nhận tiền, bấm Lưu) trong edit_store_info().
+2026-12-18 06:00:51 Xong lượt (tài khoản OANH): CÓ LỖI, xem các dòng trên
+2026-12-18 09:00:03 Bắt đầu: tài khoản NUTRI, 2 cửa hàng
+2026-12-18 09:01:39 Kết quả:
+2026-12-18 09:01:39   OK   HK
+2026-12-18 09:01:39   OK   TK
+2026-12-18 09:01:39 Xong lượt (tài khoản NUTRI): thành công
