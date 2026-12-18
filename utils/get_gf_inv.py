@@ -36,6 +36,12 @@ REPORT_URL = f"{API_BASE}/delvplatformapi/merchant/v1/reports/daily-pagination"
 ORDER_DETAIL_URL = f"{API_BASE}/food/merchant/v3/orders/{{order_id}}"
 PAGE_SIZE = 50
 MAX_PAGES = 40  # chặn vòng lặp vô hạn nếu API trả về dữ liệu lạ
+API_WAIT_MS = 30000  # chờ trang lịch sử đơn tự gọi API
+ACTION_DELAY_MS = 1000  # nghỉ 1 giây giữa các thao tác / request
+LOGIN_HOST = "weblogin.grab.com"
+GRAB_USERNAME = os.getenv("GRAB_USERNAME", "")
+GRAB_PASSWORD = os.getenv("GRAB_PASSWORD", "")
+LOGIN_WAIT_SECONDS = int(os.getenv("GRAB_LOGIN_WAIT_SECONDS", "300"))  # chờ đăng nhập tay nếu tự động không xong
 OUTPUT_DIR = "./downloads/grab"        # JSON gốc từ API
 SALES_DIR = "./downloads/grabfood"     # file Excel bán hàng
 
@@ -68,21 +74,123 @@ def capture_api_headers(page, store_id: str) -> dict[str, str]:
             and "merchantid" in request.headers
         )
 
+    # Chỉ mượn header từ request đã THÀNH CÔNG: khi phiên hết hạn, trang vẫn gọi API một lần bằng
+    # token cũ (trả 401) rồi mới chuyển sang trang đăng nhập -> header của lần đó không dùng được.
+    captured: dict[str, str] = {}
+    failed_status: list[int] = []
+
+    def on_response(response):
+        if captured or not is_api_call(response.request):
+            return
+        if response.ok:
+            captured.update(response.request.headers)
+        else:
+            failed_status.append(response.status)
+
+    url = HISTORY_URL.format(store_id=store_id)
+    page.on("response", on_response)
     try:
-        with page.expect_request(is_api_call, timeout=30000) as info:
-            page.goto(HISTORY_URL.format(store_id=store_id))
-    except PlaywrightTimeoutError:
-        if "weblogin.grab.com" in page.url:
-            raise RuntimeError(
-                "Chrome chưa đăng nhập Grab Merchant. Hãy đăng nhập một lần trong Chrome cổng 9222."
-            ) from None
-        raise RuntimeError(f"Trang {page.url.split('?')[0]} không gọi {REPORT_URL} trong 30 giây.") from None
+        page.goto(url)
+        waited_ms = 0
+        while not captured:
+            if LOGIN_HOST in page.url:  # phiên Grab hết hạn -> bị chuyển sang trang đăng nhập
+                login_grab(page)
+                page.goto(url)  # mở lại trang lịch sử của đúng cửa hàng
+                waited_ms = 0
+            elif waited_ms >= API_WAIT_MS:
+                seen = f" (API trả về {failed_status[-1]})" if failed_status else ""
+                raise RuntimeError(
+                    f"Trang {page.url.split('?')[0]} không gọi được {REPORT_URL} "
+                    f"trong {API_WAIT_MS // 1000} giây{seen}."
+                )
+            page.wait_for_timeout(500)
+            waited_ms += 500
+    finally:
+        page.remove_listener("response", on_response)
 
     return {
         name: value
-        for name, value in info.value.headers.items()
+        for name, value in captured.items()
         if name not in BROWSER_HEADERS and not name.startswith((":", "sec-"))
     }
+
+
+def _click_primary_button(page) -> None:
+    """Bấm nút chính (Continue / Log in / Tiếp tục...) đang hiện và bấm được trên trang đăng nhập."""
+    button = page.locator("button.dui-btn-primary:visible:enabled, button[type=submit]:visible:enabled").first
+    button.wait_for(timeout=10000)
+    page.wait_for_timeout(ACTION_DELAY_MS)
+    button.click()
+
+
+def _enter_username(page) -> None:
+    """Qua bước chọn tài khoản. Grab có 2 kiểu trang:
+    - Trang thường: ô "Enter your username" (#Username) -> điền GRAB_USERNAME rồi Continue.
+    - Trang tài khoản đã lưu (/merchant/saved-accounts): "Welcome back, <username>!" + nút Continue.
+      Đúng tài khoản trong .env thì bấm Continue; khác thì bấm "Login as another user" rồi điền username."""
+    username_box = page.locator("#Username")
+    another_user = page.locator("button:has-text('Login as another user')")
+    username_box.or_(another_user).first.wait_for(timeout=30000)
+    page.wait_for_timeout(ACTION_DELAY_MS)
+
+    if another_user.is_visible():
+        welcome = page.locator("text=/Welcome back/i").first.inner_text().strip()
+        if GRAB_USERNAME.lower() in welcome.lower():
+            print(f"Tài khoản đã lưu: {welcome}")
+            _click_primary_button(page)
+            return
+        print(f"Tài khoản đã lưu khác ({welcome}) -> đăng nhập tài khoản khác.")
+        another_user.click()
+        username_box.wait_for(timeout=15000)
+        page.wait_for_timeout(ACTION_DELAY_MS)
+
+    username_box.fill(GRAB_USERNAME)
+    _click_primary_button(page)
+
+
+def _wait_password_or_logged_in(page, timeout_ms: int = 15000):
+    """Sau bước username: trả về ô mật khẩu, hoặc None nếu Grab đã cho vào luôn (không hỏi mật khẩu)."""
+    password = page.locator("input[type=password]:visible").first
+    for _ in range(timeout_ms // 500):
+        if LOGIN_HOST not in page.url:
+            return None
+        if password.count():
+            return password
+        page.wait_for_timeout(500)
+    raise PlaywrightTimeoutError("Không thấy ô mật khẩu")
+
+
+def login_grab(page) -> None:
+    """Đăng nhập Grab Merchant bằng GRAB_USERNAME / GRAB_PASSWORD trong .env.
+
+    Trang đăng nhập có 2 bước: chọn/nhập username -> Continue -> nhập mật khẩu -> bấm nút đăng nhập.
+    Nếu thiếu tài khoản trong .env, hoặc Grab hỏi thêm (OTP, captcha...), thì chờ người dùng tự
+    đăng nhập nốt trong tab Chrome (tối đa LOGIN_WAIT_SECONDS)."""
+    page.bring_to_front()
+    if GRAB_USERNAME and GRAB_PASSWORD:
+        print(f"🔐 Phiên Grab Merchant hết hạn, tự đăng nhập tài khoản {GRAB_USERNAME}...")
+        try:
+            _enter_username(page)
+            password = _wait_password_or_logged_in(page)
+            if password is not None:
+                page.wait_for_timeout(ACTION_DELAY_MS)
+                password.fill(GRAB_PASSWORD)
+                _click_primary_button(page)
+                page.wait_for_url(lambda u: LOGIN_HOST not in u, timeout=20000)
+            print("✅ Đã đăng nhập Grab Merchant.")
+            page.wait_for_timeout(ACTION_DELAY_MS)
+            return
+        except PlaywrightTimeoutError:
+            print(f"⚠️  Tự đăng nhập chưa xong (đang ở {page.url.split('?')[0]}).")
+    else:
+        print("⚠️  Thiếu GRAB_USERNAME / GRAB_PASSWORD trong .env.")
+
+    print(f"👉 Hãy đăng nhập Grab Merchant trong tab Chrome (chờ tối đa {LOGIN_WAIT_SECONDS // 60} phút)...")
+    try:
+        page.wait_for_url(lambda u: LOGIN_HOST not in u, timeout=LOGIN_WAIT_SECONDS * 1000)
+    except PlaywrightTimeoutError:
+        raise RuntimeError("Chưa đăng nhập được Grab Merchant. Hãy đăng nhập rồi chạy lại.") from None
+    print("✅ Đã đăng nhập Grab Merchant.")
 
 
 def build_url(date: datetime, page_index: int) -> str:
@@ -122,6 +230,7 @@ def fetch_store_orders(page, store_name: str, store_id: str, date: datetime) -> 
         order_ids += new_ids
         if not data.get("hasMore") or not new_ids:  # trang cuối
             break
+        page.wait_for_timeout(ACTION_DELAY_MS)
 
     raw_path = os.path.join(OUTPUT_DIR, f"{date:%Y%m%d}_{store_name}_grab_orders.json")
     with open(raw_path, "w", encoding="utf-8") as f:
@@ -289,7 +398,7 @@ def fetch_order_details(page, store_name: str, order_ids: list[str], headers: di
             f"[{store_name}] {i}/{len(order_ids)} {order.get('displayID')} {order_id} "
             f"{order.get('state')} | {item_count} món | tổng {fare.get('totalDisplay')}₫"
         )
-        page.wait_for_timeout(300)  # nghỉ ngắn giữa các request
+        page.wait_for_timeout(ACTION_DELAY_MS)  # nghỉ giữa các request
     return details
 
 
