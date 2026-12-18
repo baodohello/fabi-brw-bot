@@ -425,9 +425,15 @@ def get_order_ids(date: datetime) -> dict[str, list[str]]:
 
 
 def main(date: datetime | None = None) -> dict[str, list[str]]:
+    # Bắt mọi lỗi: nếu để lỗi lọt ra ngoài, vòng lặp schedule trong run_all.py sẽ dừng hẳn
+    # và các tác vụ sẽ không bao giờ chạy lại nữa. Giờ chạy được đặt trong tasks/run_all.py
     if date is None:
         date = datetime.now(VN_TZ)
-    results = get_order_ids(date)
+    try:
+        results = get_order_ids(date)
+    except Exception as e:
+        print(f"❌ GRABFOOD lỗi: {e}")
+        return {}
     for store_name, order_ids in results.items():
         print(f"\n[{store_name}] {len(order_ids)} mã đơn ngày {date:%d/%m/%Y}:")
         for order_id in order_ids:

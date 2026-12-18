@@ -14,13 +14,15 @@ os.chdir(Path(__file__).resolve().parent.parent)  # để ./downloads luôn nằ
 
 from tasks import fabi_4_report, fabi_sale_report
 from tasks import fabi_bank_switcher as bank
+from utils import get_gf_inv
 
 # Giờ HH:MM theo đồng hồ máy. Thêm / bớt / đổi giờ tại đây.
 
 # Báo cáo: chạy MỖI NGÀY
 REPORT_JOBS = [
     ("08:00", fabi_4_report.main),
-    ("18:00", fabi_sale_report.main),
+    ("17:00", fabi_sale_report.main),
+    ("20:00", get_gf_inv.main),
 ]
 
 # Đổi tài khoản nhận tiền (OANH | NUTRI) cho mọi cửa hàng: chạy thứ Hai–thứ Sáu
