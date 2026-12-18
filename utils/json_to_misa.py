@@ -288,8 +288,9 @@ def split_vat(gross: int) -> tuple[int, int]:
     return net, gross - net
 
 
-def build_rows(customer_code: str, orders: list[dict], vouchers: VoucherNumbers,
+def build_rows(store_name: str, customer_code: str, orders: list[dict], vouchers: VoucherNumbers,
                item_map: dict[str, dict], missing: set[str]) -> tuple[list[dict], list[str]]:
+    customer_desc = f"Bán cho người tiêu dùng {store_name}"
     rows, skipped = [], []
     for order in sorted(orders, key=lambda o: o["time"] or datetime.min):
         if not order["done"]:
@@ -315,7 +316,8 @@ def build_rows(customer_code: str, orders: list[dict], vouchers: VoucherNumbers,
                 "Ngày chứng từ (*)": day,
                 "Số chứng từ (*)": voucher,
                 "Mã khách hàng": customer_code,
-                # todo: add "Tên khách hàng"  and "Diễn giải/Lý do nộp"
+                "Tên khách hàng": customer_desc,
+                "Diễn giải/Lý do nộp": customer_desc,
                 "Mã dịch vụ (*)": mapped.get("code", ""),
                 "Tên dịch vụ ": mapped.get("name") or name,
                 "ĐVT": mapped.get("unit") or DEFAULT_UNIT,
@@ -358,7 +360,7 @@ def export_source(source: dict, orders_by_store: dict[str, list[dict]], date: da
     for store_name in sorted(orders_by_store):
         tag = f"[{source['label']} {store_name}]"
         first = vouchers.peek()
-        rows, skipped = build_rows(source["customer_codes"][store_name], orders_by_store[store_name],
+        rows, skipped = build_rows(store_name, source["customer_codes"][store_name], orders_by_store[store_name],
                                    vouchers, item_map, missing)
         if skipped:
             print(f"{tag} Bỏ qua {len(skipped)} đơn: {', '.join(skipped)}")
@@ -372,7 +374,8 @@ def export_source(source: dict, orders_by_store: dict[str, list[dict]], date: da
         except PermissionError:
             sys.exit(f"❌ Không ghi được {out} (đang mở trong Excel?). Đóng file rồi chạy lại.")
         total = sum(r["Thành tiền"] + r["Tiền thuế GTGT"] for r in rows)
-        print(f"{tag} Saved: {out}  |  {len(rows)} dòng, chứng từ {first} → "
+        n_invoices = len({r["Số chứng từ (*)"] for r in rows})
+        print(f"{tag} Saved: {out}  |  {n_invoices} đơn, {len(rows)} dòng, chứng từ {first} → "
               f"{vouchers.format(vouchers.next_number - 1)}, tổng gồm VAT {total:,}₫")
 
     add_missing_to_item_map(ITEM_MAP_PATH, _new_names(missing, item_map))
